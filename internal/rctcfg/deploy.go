@@ -109,11 +109,11 @@ func RenderDesktopEntry(execPath string) (string, error) {
 	return rendered, nil
 }
 
-// DeployComponent selects which subset of configuration/desktop files to deploy.
+// DeployComponent selects which subset of configuration and desktop files to deploy.
 type DeployComponent string
 
 const (
-	// ComponentAll deploys config.ini, shortcuts.json, and (on Linux) desktop & icon files.
+	// ComponentAll deploys config.ini, shortcuts.json, and (on Linux) desktop and icon files.
 	ComponentAll DeployComponent = "all"
 	// ComponentConfigs deploys both config.ini and shortcuts.json.
 	ComponentConfigs DeployComponent = "configs"
@@ -188,7 +188,7 @@ func ReadExistingGamePaths(configINIPath string) (string, string) {
 	return rct2, rct1
 }
 
-// UpdateConfigGamePaths surgically updates game_path and/or rct1_path in an existing config.ini,
+// UpdateConfigGamePaths surgically updates game_path or rct1_path in an existing config.ini,
 // or deploys a fresh config.ini when none exists yet.
 func UpdateConfigGamePaths(paths *config.Paths, rct2Path, rct1Path string, out io.Writer) error {
 	if paths == nil {
@@ -314,7 +314,7 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 	}
 
 	if existingBytes, err := os.ReadFile(dest); err == nil && !opts.Force {
-		// Non-destructive default: preserve existing user config.ini, only backfilling missing/invalid game paths.
+		// Non-destructive default: preserve existing user config.ini, only backfilling missing or invalid game paths.
 		updates := make(map[string]string)
 		if _, ok := gamedata.ValidateRCT2Dir(existingRCT2); !ok && opts.Render.RCT2Path != "" {
 			updates["game_path"] = FormatINIString(opts.Render.RCT2Path)

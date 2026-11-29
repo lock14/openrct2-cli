@@ -27,7 +27,7 @@ func newSetupCmd() *cobra.Command {
 
 	setupCmd := &cobra.Command{
 		Use:          "setup",
-		Short:        "Complete 1-command setup (RCT1/RCT2 discovery, configs, engine, asset packs, and plugins)",
+		Short:        "Complete turnkey setup (RCT1 and RCT2 discovery, configs, engine, asset packs, and plugins)",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -50,7 +50,7 @@ func newSetupCmd() *cobra.Command {
 			fmt.Fprintln(out, "============================================================")
 			fmt.Fprintln(out)
 
-			// Step 1/5: Discover RCT2 & RCT1 game directories
+			// Step 1 of 5: Discover RCT2 and RCT1 game directories.
 			fmt.Fprintln(out, ">>> Step 1/5: Auto-discovering RCT2 and RCT1 game installations...")
 			existingRCT2, existingRCT1 := rctcfg.ReadExistingGamePaths(filepath.Join(paths.OpenRCT2Dir, "config.ini"))
 			roots := gamedata.DefaultSearchRoots(cfg.RCT2Path, cfg.RCT1Path, existingRCT2, existingRCT1)
@@ -123,7 +123,7 @@ func newSetupCmd() *cobra.Command {
 
 				contentIns := content.NewInstaller(paths, force, out)
 
-				// Step 4/5: Official audio/music/title-sequence asset packs
+				// Step 4 of 5: Install official audio, music, and title-sequence asset packs.
 				fmt.Fprintln(out, ">>> Step 4/5: Installing official OpenRCT2 asset packs...")
 				if err := contentIns.InstallAll(ctx, packs); err != nil {
 					if ctx.Err() != nil {
@@ -137,7 +137,7 @@ func newSetupCmd() *cobra.Command {
 					return err
 				}
 
-				// Step 5/5: Curated community JS plugins
+				// Step 5 of 5: Install curated community JavaScript plugins.
 				fmt.Fprintln(out, ">>> Step 5/5: Installing curated OpenRCT2 JavaScript plugins...")
 				if err := contentIns.InstallAll(ctx, plugins); err != nil {
 					if ctx.Err() != nil {
@@ -179,7 +179,9 @@ func newSetupCmd() *cobra.Command {
 	setupCmd.Flags().StringVar(
 		&channelFlag, "channel", "", "Engine release channel to install (release or develop)",
 	)
-	setupCmd.Flags().BoolVar(&skipAddonsFlag, "skip-addons", false, "Skip downloading asset packs and JS plugins")
+	setupCmd.Flags().BoolVar(
+		&skipAddonsFlag, "skip-addons", false, "Skip downloading asset packs and JavaScript plugins",
+	)
 	registerChannelFlagCompletion(setupCmd, "channel")
 
 	return setupCmd

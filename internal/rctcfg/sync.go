@@ -269,7 +269,7 @@ func SanitizeConfigINI(raw string) string {
 	return text
 }
 
-// Uninstall removes deployed OpenRCT2 configuration files, shortcuts, and Linux desktop/icon files
+// Uninstall removes deployed OpenRCT2 configuration files, shortcuts, and Linux desktop and icon files
 // while preserving user saves, scenarios, tracks, and screenshots.
 func Uninstall(paths *config.Paths, targetOS string, out io.Writer) error {
 	if paths == nil {

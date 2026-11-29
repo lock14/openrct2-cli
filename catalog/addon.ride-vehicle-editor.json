@@ -4,7 +4,7 @@
   "id": "ride-vehicle-editor",
   "display_name": "Ride Vehicle Editor",
   "addon_type": "plugin",
-  "category": "Rides & Track",
+  "category": "Rides and track",
   "author": "Basssiiie",
   "version": "v2.2",
   "description": "Edit ride vehicles, capacities, masses, spacing, and ratings live in-game",

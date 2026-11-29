@@ -20,7 +20,7 @@ const (
 	KindChannel = "channel"
 	// KindAddon identifies an OpenRCT2 asset pack or JavaScript plugin entity.
 	KindAddon = "addon"
-	// AddonTypeAssetPack identifies official or custom audio/music/sequence asset packs.
+	// AddonTypeAssetPack identifies official or custom audio, music, and title-sequence asset packs.
 	AddonTypeAssetPack = "assetpack"
 	// AddonTypePlugin identifies OpenRCT2 JavaScript (.js) plugins.
 	AddonTypePlugin = "plugin"
@@ -37,7 +37,7 @@ type PinnedAsset struct {
 	SHA256  string `json:"sha256,omitempty"`
 }
 
-// PlatformRecipe defines GitHub Releases asset regexes and pinned fallback per OS/arch.
+// PlatformRecipe defines GitHub Releases asset regexes and pinned fallback per OS and architecture.
 type PlatformRecipe struct {
 	Assets      []string     `json:"assets,omitempty"`
 	Pinned      *PinnedAsset `json:"pinned,omitempty"`

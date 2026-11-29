@@ -1,18 +1,21 @@
 ## Summary
 
-Explain the problem or limitation in the prior code and why this design was chosen.
+Explain the limitation in the prior code and why you chose this design.
 
 ## Design and architecture checklist
 
-- [ ] **Declarative catalog**: Curated channels, asset packs, and plugins are defined in `catalog/*.json`, validated via `rct addons lint`, and synchronized into `README.md` via `rct addons build`.
-- [ ] **Portability and path invariants**: Zero hardcoded usernames or personal paths committed; placeholder tokens (`__FULLSCREEN_WIDTH__`, `__WINDOW_SCALE__`, `__GAME_PATH__`, `__RCT1_PATH__`, `__SAVE_DIR__`, `__USER__`, `__OPENRCT2_EXEC__`) used in configuration templates.
-- [ ] **Destructive safety and idempotence**: Configuration and entity writes use atomic rename and change-detected timestamped backups (`.bak.<timestamp>`).
-- [ ] **Strict line length**: Code complies with the 120-character maximum line length limit.
+- [ ] **Declarative catalog**: Define curated channels, asset packs, and plugins in `catalog/*.json`, validate them with
+  `rct addons lint`, and synchronize `README.md` with `rct addons build`.
+- [ ] **Portability and path invariants**: Commit zero hardcoded usernames or personal paths, and keep standard
+  placeholder tokens in `configs/`.
+- [ ] **Destructive safety and idempotence**: Write configuration and entity files with atomic rename and
+  change-detected `.bak.<timestamp>` backups.
+- [ ] **Strict line length**: Keep Go source files and Markdown prose within the 120-character line length limit.
 
 ## Verification
 
-- [ ] Ran `make format-check` (or `gofmt -s -w .`).
-- [ ] Ran `make tidy-check` (`go.mod` and `go.sum` verified).
-- [ ] Ran `make lint` (`go vet`, `revive`, and `desktop-file-validate` pass with zero warnings).
-- [ ] Ran `make check` (all unit tests pass with `-race` and `-shuffle=on`, catalog lint, `README.md` parity, and path invariant audit).
-- [ ] Updated and synchronized documentation (`README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `llms.txt`).
+- [ ] Ran `make format-check` (`gofmt -s`).
+- [ ] Ran `make tidy-check` (`go.mod` and `go.sum`).
+- [ ] Ran `make lint` (`go vet`, `revive`, and `desktop-file-validate`).
+- [ ] Ran `make check` (race-enabled unit tests with `-shuffle=on` and path invariant audit).
+- [ ] Ran `./bin/rct addons lint` and synchronized `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, and `llms.txt`.

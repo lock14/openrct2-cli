@@ -4,7 +4,7 @@
   "id": "benchwarmer",
   "display_name": "Benchwarmer",
   "addon_type": "plugin",
-  "category": "Footpaths & Guests",
+  "category": "Footpaths and guests",
   "author": "tubbo",
   "version": "v1.2.0",
   "description": "Automatically populate footpaths with benches, bins, lamps, and queue TVs",
