@@ -14,7 +14,7 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
-// Uninstall removes managed user-space OpenRCT2 engine binaries, wrappers/shims,
+// Uninstall removes managed user-space OpenRCT2 engine binaries, wrappers and shims,
 // extracted application bundles, and the installation receipt for targetOS.
 func Uninstall(paths *config.Paths, targetOS string, out io.Writer) error {
 	if paths == nil {

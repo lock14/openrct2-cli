@@ -1,5 +1,5 @@
 // Package repolint validates curated catalog entities, configuration templates,
-// documentation typography/link hygiene, and README.md catalog table parity.
+// documentation typography and link hygiene, and README.md catalog table parity.
 package repolint
 
 import (

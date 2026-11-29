@@ -1,0 +1,9 @@
+# Domain proper nouns added to TechnicalWriting.Headings sentence-case exceptions
+vocab:
+  - openrct2-cli
+  - OpenRCT2
+  - OpenMusic
+  - OpenSoundEffects
+  - RCT1
+  - RCT2
+  - WASD

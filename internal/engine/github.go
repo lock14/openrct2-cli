@@ -33,7 +33,7 @@ type GitHubAsset struct {
 	Digest             string `json:"digest,omitempty"`
 }
 
-// PlatformKey formats an OS/arch pair as "<goos>/<goarch>".
+// PlatformKey formats an OS and architecture pair as "<goos>/<goarch>".
 func PlatformKey(goos, goarch string) string {
 	return fmt.Sprintf("%s/%s", goos, goarch)
 }

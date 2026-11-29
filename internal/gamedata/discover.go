@@ -222,7 +222,7 @@ func looksLikeRCTFolder(name string) bool {
 }
 
 // ValidateRCT2Dir checks whether dir is a valid RollerCoaster Tycoon 2 or RCT Classic root.
-// It returns (EditionRCT2, true) for retail/Steam/GOG RCT2 installs,
+// It returns (EditionRCT2, true) for retail, Steam, or GOG RCT2 installs,
 // (EditionRCTClassic, true) for RCT Classic installs, or ("", false).
 func ValidateRCT2Dir(dir string) (string, bool) {
 	if strings.TrimSpace(dir) == "" {
@@ -261,7 +261,7 @@ var knownSubfolders = []string{
 	"RCT",
 }
 
-// Discover scans candidate roots (and Steam/GOG child folders beneath them) for RCT2 and RCT1.
+// Discover scans candidate roots (and Steam or GOG child folders beneath them) for RCT2 and RCT1.
 // Standard RCT2 (Triple Thrill Pack) takes precedence over RCT Classic when both exist.
 func Discover(roots []string) DiscoveryResult {
 	var candidates []string

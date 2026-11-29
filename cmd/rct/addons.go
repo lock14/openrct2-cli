@@ -65,7 +65,7 @@ func newAddonsListCmd() *cobra.Command {
 	var filterType string
 	listCmd := &cobra.Command{
 		Use:   "list",
-		Short: "List curated and custom OpenRCT2 asset packs and JS plugins with readiness status",
+		Short: "List curated and custom OpenRCT2 asset packs and JavaScript plugins with readiness status",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runAddonsList(cmd, filterType)
@@ -167,7 +167,7 @@ func newAddonsInstallCmd() *cobra.Command {
 	installCmd := &cobra.Command{
 		Use:               "install [id|all]",
 		Aliases:           []string{"fetch"},
-		Short:             "Download, verify, and install one or all OpenRCT2 asset packs and JS plugins",
+		Short:             "Download, verify, and install one or all OpenRCT2 asset packs and JavaScript plugins",
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: completeAddonIDs(true),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -343,9 +343,9 @@ func newAddonsAddCmd() *cobra.Command {
 	addCmd.Flags().StringVar(&mode, "mode", "", "Install mode (file or zip; inferred from URL if omitted)")
 	addCmd.Flags().StringVar(&targetPath, "target-path", "", "Relative destination file path for file mode")
 	addCmd.Flags().StringVar(&targetDir, "target-dir", "", "Relative destination directory for zip mode")
-	addCmd.Flags().StringSliceVar(&targets, "target", nil, "Expected relative file path(s) for readiness checks")
+	addCmd.Flags().StringSliceVar(&targets, "target", nil, "Expected relative file paths for readiness checks")
 	addCmd.Flags().StringVar(&sha256Hex, "sha256", "", "Optional 64-character SHA-256 hex digest")
-	addCmd.Flags().StringVar(&versionStr, "version-tag", "", "Version label (e.g. v1.0.0)")
+	addCmd.Flags().StringVar(&versionStr, "version-tag", "", "Version label (for example, v1.0.0)")
 	addCmd.Flags().StringVar(&description, "description", "", "Short description of the add-on")
 	registerAddonTypeFlagCompletion(addCmd, "type")
 
@@ -379,7 +379,10 @@ func newAddonsLintCmd() *cobra.Command {
 				for _, iss := range issues {
 					fmt.Fprintf(errOut, "lint error: %s\n", iss.String())
 				}
-				return fmt.Errorf("found %d repository lint issue(s)", len(issues))
+				if len(issues) == 1 {
+					return errors.New("found 1 repository lint issue")
+				}
+				return fmt.Errorf("found %d repository lint issues", len(issues))
 			}
 
 			fmt.Fprintln(out, "✓ All catalog entities, templates, and documentation passed validation!")

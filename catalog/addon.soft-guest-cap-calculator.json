@@ -4,7 +4,7 @@
   "id": "soft-guest-cap-calculator",
   "display_name": "Soft Guest Cap Calculator",
   "addon_type": "plugin",
-  "category": "Park Management",
+  "category": "Park management",
   "author": "Sadret",
   "version": "v2.0.3",
   "description": "Display per-ride soft guest cap contributions and total guest generation thresholds",

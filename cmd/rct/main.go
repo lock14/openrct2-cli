@@ -45,12 +45,12 @@ func newRootCmd() *cobra.Command {
 		Use:     "rct [file|uri] [flags]",
 		Short:   "Unified OpenRCT2 launcher, setup tool, engine updater, and add-on manager",
 		Version: fmt.Sprintf("%s (commit: %s, built: %s)", version, commit, date),
-		Long: `Launch OpenRCT2 directly, run 1-command turnkey setup, switch between stable
-release and develop builds, auto-discover Steam and GOG RCT1/RCT2 assets, sync
-curated WASD configurations, and manage official asset packs and JS plugins.
+		Long: `Launch OpenRCT2 directly, run turnkey setup, switch between stable release
+and develop builds, discover Steam and GOG RCT1 and RCT2 assets, sync curated
+WASD configurations, and manage official asset packs and JavaScript plugins.
 
-Run 'rct' with no arguments to launch OpenRCT2 directly, pass a park/save/URI
-('rct mypark.park', 'rct --headless server.park --port 11753'), or run
+Run 'rct' with no arguments to launch OpenRCT2 directly, pass a park, save, or
+URI ('rct mypark.park', 'rct --headless server.park --port 11753'), or run
 'rct setup' for turnkey installation.`,
 		Args:               cobra.ArbitraryArgs,
 		SilenceUsage:       true,
@@ -99,7 +99,7 @@ Run 'rct' with no arguments to launch OpenRCT2 directly, pass a park/save/URI
 	}
 
 	rootCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print synthesized OpenRCT2 launch command without executing")
-	rootCmd.Flags().BoolVar(&headless, "headless", false, "Launch OpenRCT2 in headless server/CLI mode")
+	rootCmd.Flags().BoolVar(&headless, "headless", false, "Launch OpenRCT2 in headless server and CLI mode")
 	rootCmd.InitDefaultHelpFlag()
 	rootCmd.InitDefaultVersionFlag()
 

@@ -92,7 +92,7 @@ func newGamesScanCmd() *cobra.Command {
 			res := gamedata.Discover(roots)
 
 			if res.RCT2Path == "" && res.RCT1Path == "" {
-				fmt.Fprintln(out, "No RCT2 or RCT1 installations found in standard Steam/GOG paths.")
+				fmt.Fprintln(out, "No RCT2 or RCT1 installations found in standard Steam or GOG paths.")
 				fmt.Fprintln(out, "Use 'rct games set --rct2 <dir>' to link a custom installation folder.")
 				return nil
 			}
@@ -122,7 +122,7 @@ func newGamesSetCmd() *cobra.Command {
 	)
 	setCmd := &cobra.Command{
 		Use:   "set",
-		Short: "Validate and set RCT2 and/or RCT1 asset paths in config.ini and CLI settings",
+		Short: "Validate and set RCT2 or RCT1 asset paths in config.ini and CLI settings",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			out := cmdOut(cmd)

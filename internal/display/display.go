@@ -109,7 +109,7 @@ func RecommendedWindowScale(width, height int) float64 {
 	}
 }
 
-// WindowDimensions computes non-fullscreen window dimensions leaving room for OS panels/taskbars.
+// WindowDimensions computes non-fullscreen window dimensions leaving room for OS panels and taskbars.
 func WindowDimensions(width, height int) (int, int) {
 	if width <= 0 {
 		width = defaultWidth

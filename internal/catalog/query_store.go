@@ -14,7 +14,7 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
-// NormalizeQuery strips punctuation/whitespace and lowercases s for tolerant lookup.
+// NormalizeQuery strips punctuation and whitespace and lowercases s for tolerant lookup.
 func NormalizeQuery(s string) string {
 	if s == "" {
 		return ""
@@ -136,7 +136,7 @@ func (c *Catalog) FindAddon(query string) *Addon {
 		}
 	}
 
-	// Tier 5: Acronym shorthand (e.g. "rve" -> "Ride Vehicle Editor")
+	// Tier 5: Acronym shorthand (for example, "rve" matches "Ride Vehicle Editor").
 	if len(norm) >= 2 {
 		for i := range c.Addons {
 			if acronymOf(c.Addons[i].DisplayName) == norm {

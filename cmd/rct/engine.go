@@ -179,7 +179,7 @@ func newEngineChannelCmd() *cobra.Command {
 				_, err := ins.Install(cmd.Context(), *chCfg, false, true)
 				return err
 			}
-			fmt.Fprintln(out, "  Run 'rct engine update' to install the latest build from this channel.")
+			fmt.Fprintln(out, "  Run 'rct engine update' to install the current build from this channel.")
 			return nil
 		},
 	}

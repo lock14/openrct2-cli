@@ -16,9 +16,9 @@ const addonsHeading = "## Curated asset packs and plugins"
 func GenerateAddonsSection(cat *catalog.Catalog) string {
 	var b strings.Builder
 	b.WriteString(addonsHeading + "\n\n")
-	b.WriteString("Every curated asset pack and JavaScript plugin in `catalog/addon.*.json` is verified by SHA-256 ")
-	b.WriteString("checksum and installed automatically during `rct setup` ")
-	b.WriteString("(or individually with `rct addons install <id>`):\n\n")
+	b.WriteString("`rct setup` verifies each curated asset pack and JavaScript plugin in `catalog/addon.*.json` by\n")
+	b.WriteString("SHA-256 checksum and installs it automatically. ")
+	b.WriteString("Install a single item with `rct addons install <id>`:\n\n")
 	b.WriteString("| Add-on | ID | Type | Category | Author | Version | Description |\n")
 	b.WriteString("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n")
 
@@ -26,7 +26,7 @@ func GenerateAddonsSection(cat *catalog.Catalog) string {
 		for _, ad := range cat.Addons {
 			typeLabel := "Plugin"
 			if ad.AddonType == catalog.AddonTypeAssetPack {
-				typeLabel = "Asset Pack"
+				typeLabel = "Asset pack"
 			}
 			title := ad.EffectiveDisplayName()
 			if ad.Homepage != "" {

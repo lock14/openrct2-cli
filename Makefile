@@ -17,14 +17,14 @@ help:
 	@echo "  make bench    - Run performance benchmarks with allocation tracking"
 	@echo "  make lint     - Run go vet, revive, and desktop-file-validate"
 	@echo "  make format   - Run gofmt -s to format all Go source files"
-	@echo "  make tidy     - Tidy and verify go.mod / go.sum"
+	@echo "  make tidy     - Tidy and verify go.mod and go.sum"
 	@echo "  make check    - Run formatting, module hygiene, lint, tests, and path audit"
 	@echo "  make clean    - Remove build artifacts"
 	@echo ""
 	@echo "For OpenRCT2 setup and playing, use the CLI:"
-	@echo "  rct setup     - Full automated setup (RCT1/RCT2 scan, configs, engine, asset packs, plugins)"
+	@echo "  rct setup     - Full automated setup (RCT1 and RCT2 scan, configs, engine, asset packs, plugins)"
 	@echo "  rct           - Launch OpenRCT2 directly (or 'rct <park-or-save>')"
-	@echo "  rct addons    - Manage official audio/music packs and JavaScript plugins"
+	@echo "  rct addons    - Manage official audio and music packs and JavaScript plugins"
 	@echo "  rct --help    - View all available commands and flags"
 
 build:

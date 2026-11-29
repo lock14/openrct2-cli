@@ -4,7 +4,7 @@
   "id": "ride-price-manager",
   "display_name": "Ride Price Manager",
   "addon_type": "plugin",
-  "category": "Park Management",
+  "category": "Park management",
   "author": "mgovea",
   "version": "v1.3.2",
   "description": "Automatically calculate and maintain optimal ticket prices as rides age",
