@@ -121,7 +121,7 @@ func TestUserCatalogLayerAndQuarantine(t *testing.T) {
 		t.Fatalf("RemoveUserAddon = (%v, %v), want (true, nil)", removed, err)
 	}
 
-	// Verify DecodeEntityBytes strict validation, path traversal rejection, and personal-path rejection
+	// Verify DecodeEntityBytes schema, traversal, and personal-path checks.
 	badDocs := [][]byte{
 		[]byte(``),
 		[]byte(`{"schema_version":1,"kind":"addon"}{"extra":1}`),

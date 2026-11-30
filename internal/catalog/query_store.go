@@ -14,7 +14,8 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
-// NormalizeQuery strips punctuation and whitespace and lowercases s for tolerant lookup.
+// NormalizeQuery strips punctuation and whitespace and lowercases s for
+// tolerant lookup.
 func NormalizeQuery(s string) string {
 	if s == "" {
 		return ""
@@ -65,7 +66,8 @@ func cloneAddon(ad Addon) *Addon {
 	return &out
 }
 
-// FindChannel resolves a channel by ID or alias (such as "release", "stable", "develop", "dev").
+// FindChannel resolves a channel by ID or alias, such as "release", "stable",
+// "develop", or "dev", returning a defensive copy or nil when unmatched.
 func (c *Catalog) FindChannel(query string) *ChannelConfig {
 	if c == nil {
 		return nil
@@ -88,8 +90,8 @@ func (c *Catalog) FindChannel(query string) *ChannelConfig {
 	return nil
 }
 
-// FindAddon resolves an Addon using tiered matching: exact ID, alias, normalized display name,
-// target filename stem, and multi-word acronym.
+// FindAddon resolves an Addon using five-tier matching: exact ID, alias,
+// normalized display name, target filename stem, and multi-word acronym.
 func (c *Catalog) FindAddon(query string) *Addon {
 	if c == nil {
 		return nil
@@ -100,14 +102,14 @@ func (c *Catalog) FindAddon(query string) *Addon {
 	}
 	norm := NormalizeQuery(trimmed)
 
-	// Tier 1: Exact ID
+	// Tier 1: Exact ID.
 	for i := range c.Addons {
 		if strings.EqualFold(c.Addons[i].ID, trimmed) {
 			return cloneAddon(c.Addons[i])
 		}
 	}
 
-	// Tier 2: Declared aliases
+	// Tier 2: Declared aliases.
 	for i := range c.Addons {
 		for _, alias := range c.Addons[i].Aliases {
 			if strings.EqualFold(alias, trimmed) || (norm != "" && NormalizeQuery(alias) == norm) {
@@ -116,14 +118,14 @@ func (c *Catalog) FindAddon(query string) *Addon {
 		}
 	}
 
-	// Tier 3: Normalized ID or DisplayName
+	// Tier 3: Normalized ID or DisplayName.
 	for i := range c.Addons {
 		if norm != "" && (NormalizeQuery(c.Addons[i].ID) == norm || NormalizeQuery(c.Addons[i].DisplayName) == norm) {
 			return cloneAddon(c.Addons[i])
 		}
 	}
 
-	// Tier 4: Target filename or stem
+	// Tier 4: Target filename or stem.
 	stemLower, _ := strings.CutSuffix(strings.ToLower(trimmed), ".js")
 	stemQuery := NormalizeQuery(stemLower)
 	for i := range c.Addons {
@@ -136,7 +138,7 @@ func (c *Catalog) FindAddon(query string) *Addon {
 		}
 	}
 
-	// Tier 5: Acronym shorthand (for example, "rve" matches "Ride Vehicle Editor").
+	// Tier 5: Acronym shorthand, such as "rve" for "Ride Vehicle Editor".
 	if len(norm) >= 2 {
 		for i := range c.Addons {
 			if acronymOf(c.Addons[i].DisplayName) == norm {
@@ -148,7 +150,8 @@ func (c *Catalog) FindAddon(query string) *Addon {
 	return nil
 }
 
-// SaveUserAddon validates and persists a custom user Addon to <catalogDir>/addon.<id>.json.
+// SaveUserAddon validates and persists a custom user Addon to
+// <catalogDir>/addon.<id>.json.
 func SaveUserAddon(catalogDir string, addon Addon) (string, error) {
 	if strings.TrimSpace(catalogDir) == "" {
 		return "", errors.New("empty user catalog directory")
@@ -170,7 +173,8 @@ func SaveUserAddon(catalogDir string, addon Addon) (string, error) {
 	return destPath, nil
 }
 
-// RemoveUserAddon deletes <catalogDir>/addon.<id>.json and any associated backups.
+// RemoveUserAddon deletes <catalogDir>/addon.<id>.json and any associated
+// timestamped backups.
 func RemoveUserAddon(catalogDir, id string) (bool, error) {
 	cleanID := strings.ToLower(strings.TrimSpace(id))
 	if !IsValidID(cleanID) {

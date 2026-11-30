@@ -26,7 +26,8 @@ type GitHubRelease struct {
 	Assets  []GitHubAsset `json:"assets"`
 }
 
-// GitHubAsset represents a downloadable release asset from the GitHub Releases REST API.
+// GitHubAsset represents a downloadable release asset from the GitHub Releases
+// REST API.
 type GitHubAsset struct {
 	Name               string `json:"name"`
 	BrowserDownloadURL string `json:"browser_download_url"`
@@ -38,7 +39,8 @@ func PlatformKey(goos, goarch string) string {
 	return fmt.Sprintf("%s/%s", goos, goarch)
 }
 
-// SelectAsset evaluates recipe.Assets regex patterns in order and returns the first match.
+// SelectAsset evaluates recipe.Assets regex patterns in order and returns the
+// first matching asset URL and SHA-256 digest.
 func SelectAsset(recipe catalog.PlatformRecipe, assets []GitHubAsset) (string, string, bool) {
 	for _, pattern := range recipe.Assets {
 		re, err := regexp.Compile("(?i)" + pattern)

@@ -2,7 +2,8 @@ package engine
 
 import "github.com/lock14/openrct2-cli/internal/fsutil"
 
-// Receipt records metadata for the currently installed user-space OpenRCT2 engine build.
+// Receipt records metadata for the currently installed user-space OpenRCT2
+// engine build.
 type Receipt struct {
 	Channel     string `json:"channel"`
 	Tag         string `json:"tag"`

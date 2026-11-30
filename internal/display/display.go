@@ -1,4 +1,5 @@
-// Package display provides native primary monitor resolution and OpenRCT2 UI scale detection.
+// Package display provides native primary monitor resolution and OpenRCT2 UI
+// scale detection.
 package display
 
 import (
@@ -39,7 +40,8 @@ const windowsResolutionScript = "Get-CimInstance Win32_VideoController -ErrorAct
 	"[System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width.ToString() + 'x' + " +
 	"[System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height.ToString()"
 
-// Info describes detected display geometry and recommended OpenRCT2 window settings.
+// Info describes detected display geometry and recommended OpenRCT2 window
+// settings.
 type Info struct {
 	FullscreenWidth  int
 	FullscreenHeight int
@@ -48,7 +50,8 @@ type Info struct {
 	WindowScale      float64
 }
 
-// ScaleString formats WindowScale with six decimal places matching OpenRCT2 config.ini conventions.
+// ScaleString formats WindowScale with six decimal places matching OpenRCT2
+// config.ini conventions.
 func (d Info) ScaleString() string {
 	scale := d.WindowScale
 	if scale <= 0 {
@@ -75,13 +78,15 @@ func runProbe(name string, args ...string) ([]byte, error) {
 	return exec.CommandContext(ctx, name, args...).Output()
 }
 
-// Detect queries the current OS display server and returns recommended OpenRCT2 display geometry.
+// Detect queries the current OS display server and returns recommended
+// OpenRCT2 display geometry.
 func Detect() Info {
 	w, h := defaultProber().detectResolutionOS(runtime.GOOS)
 	return BuildInfo(w, h)
 }
 
-// BuildInfo computes full OpenRCT2 display and window parameters from a monitor resolution.
+// BuildInfo computes OpenRCT2 display and window parameters from a monitor
+// resolution, falling back to 1920x1080 when width or height is non-positive.
 func BuildInfo(width, height int) Info {
 	if width <= 0 || height <= 0 {
 		width = defaultWidth
@@ -97,7 +102,8 @@ func BuildInfo(width, height int) Info {
 	}
 }
 
-// RecommendedWindowScale computes a sensible default HiDPI window_scale for width x height.
+// RecommendedWindowScale computes a default HiDPI window_scale for width and
+// height.
 func RecommendedWindowScale(width, height int) float64 {
 	switch {
 	case height > 1600 || width >= 3400:
@@ -109,7 +115,8 @@ func RecommendedWindowScale(width, height int) float64 {
 	}
 }
 
-// WindowDimensions computes non-fullscreen window dimensions leaving room for OS panels and taskbars.
+// WindowDimensions computes non-fullscreen window dimensions leaving room for
+// operating system panels and taskbars.
 func WindowDimensions(width, height int) (int, int) {
 	if width <= 0 {
 		width = defaultWidth

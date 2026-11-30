@@ -1,14 +1,14 @@
 # Contributing to `openrct2-cli`
 
-Thank you for contributing to `openrct2-cli` (`rct`). This guide covers building from source, the repository layout,
-curated catalog conventions, configuration template hygiene, and the local verification workflow.
+Thank you for contributing to `openrct2-cli`. This guide covers building the `rct` binary from source, the repository
+layout, curated catalog conventions, configuration template hygiene, and the local verification workflow.
 
 ## Prerequisites
 
-- Go 1.27 or newer (`go version`).
-- GNU Make for convenience targets on Linux and macOS (optional).
-- `revive` for static analysis, enforced in CI (`go install github.com/mgechev/revive@latest`).
-- `desktop-file-validate` on Linux, enforced in CI through `desktop-file-utils`.
+- Go 1.27 or newer, verified with `go version`.
+- GNU Make for optional convenience targets on Linux and macOS.
+- `revive` for static analysis, installed with `go install github.com/mgechev/revive@latest` and enforced in CI.
+- `desktop-file-validate` on Linux, provided by `desktop-file-utils` and enforced in CI.
 
 ## Building and testing locally
 
@@ -64,7 +64,7 @@ reusable domain packages under `internal/`:
 | `internal/display/` | Native display resolution detection and HiDPI `window_scale` calculation |
 | `internal/engine/` | GitHub Releases installer for `release` and `develop`, `.app` and `.zip` extractor, and launcher |
 | `internal/fsutil/` | Atomic file, JSON, and symlink writes, change-detected backups, jailed ZIP extraction, and SHA-256 downloads |
-| `internal/gamedata/` | Steam `libraryfolders.vdf` parser and case-insensitive RCT2, RCT Classic, and RCT1 asset validators |
+| `internal/gamedata/` | Steam `libraryfolders.vdf` parser and case-insensitive RCT2, *RollerCoaster Tycoon Classic*, and RCT1 asset validators |
 | `internal/rctcfg/` | Non-clobbering INI editor, template renderer, FreeDesktop deployer, diff, and reverse sync |
 | `internal/repolint/` | Catalog, template, documentation, and `docs/reference.md` table parity linter |
 
@@ -130,7 +130,10 @@ make check
 
 ## Coding standards
 
-- Keep Go source lines and Markdown documentation lines at or below 120 characters (`revive.toml` and `.tw-lint.yaml`).
+- Keep Go source lines and Markdown documentation lines at or below 120 characters (`revive.toml` and `.tw-lint.yaml`),
+  and wrap Go doc comments and prose implementation comments at 80 columns.
+- Document every exported Go package, type, constant, variable, function, and method with a complete sentence starting
+  with the symbol name.
 - Write command output through `cmd.OutOrStdout()` and diagnostics through `cmd.ErrOrStderr()` so CLI commands stay
   testable in-memory without subprocesses.
 - Never perform unverified HTTP downloads or unjailed ZIP extractions. Route downloads through

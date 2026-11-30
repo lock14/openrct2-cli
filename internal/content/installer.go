@@ -1,5 +1,5 @@
-// Package content downloads, verifies, extracts, and removes OpenRCT2 asset packs
-// and JavaScript plugins declared in the catalog.
+// Package content downloads, verifies, extracts, and removes OpenRCT2 asset
+// packs and JavaScript plugins declared in the catalog.
 package content
 
 import (
@@ -20,7 +20,8 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
-// AddonReceipt records the installed version and relative target files for a single add-on.
+// AddonReceipt records the installed version and relative target files for a
+// single add-on.
 type AddonReceipt struct {
 	ID          string   `json:"id"`
 	Version     string   `json:"version,omitempty"`
@@ -48,7 +49,8 @@ func SaveAddonReceipts(path string, receipts map[string]AddonReceipt) error {
 	return err
 }
 
-// IsInstalled reports whether all declared Targets of addon exist under openrct2Dir.
+// IsInstalled reports whether all declared Targets of addon exist under
+// openrct2Dir as non-empty regular files.
 func IsInstalled(openrct2Dir string, addon catalog.Addon) bool {
 	if strings.TrimSpace(openrct2Dir) == "" || len(addon.Targets) == 0 {
 		return false
@@ -66,7 +68,8 @@ func IsInstalled(openrct2Dir string, addon catalog.Addon) bool {
 	return true
 }
 
-// Installer manages downloading, verifying, extracting, and removing OpenRCT2 add-ons.
+// Installer manages downloading, verifying, extracting, and removing OpenRCT2
+// add-ons.
 type Installer struct {
 	Paths  *config.Paths
 	Client *http.Client
@@ -87,7 +90,7 @@ func NewInstaller(paths *config.Paths, force bool, out io.Writer) *Installer {
 	}
 }
 
-// InstallAll installs all add-ons in addons sequentially, collecting any errors.
+// InstallAll installs all add-ons in addons sequentially, joining any errors.
 func (ins *Installer) InstallAll(ctx context.Context, addons []catalog.Addon) error {
 	if ctx == nil {
 		ctx = context.Background()
@@ -168,8 +171,20 @@ func (ins *Installer) InstallAddon(ctx context.Context, addon catalog.Addon) err
 		return fmt.Errorf("saving addon receipt: %w", err)
 	}
 
-	fmt.Fprintf(ins.Out, "✓ Installed %s (%d file(s))\n", addon.EffectiveDisplayName(), len(installedFiles))
+	fmt.Fprintf(
+		ins.Out,
+		"✓ Installed %s (%s)\n",
+		addon.EffectiveDisplayName(),
+		formatFileCount(len(installedFiles)),
+	)
 	return nil
+}
+
+func formatFileCount(count int) string {
+	if count == 1 {
+		return "1 file"
+	}
+	return fmt.Sprintf("%d files", count)
 }
 
 func (ins *Installer) deployPayload(tmpPayload string, addon catalog.Addon) ([]string, error) {
@@ -255,7 +270,8 @@ func pruneSupersededAddonFiles(openrct2Dir string, previousFiles, currentFiles [
 	}
 }
 
-// UninstallAddon removes all installed files tracked for addon under paths.OpenRCT2Dir.
+// UninstallAddon removes all installed files tracked for addon under
+// paths.OpenRCT2Dir.
 func UninstallAddon(paths *config.Paths, addon catalog.Addon, out io.Writer) (int, error) {
 	if paths == nil {
 		return 0, errors.New("nil configuration paths")
@@ -309,7 +325,7 @@ func UninstallAddon(paths *config.Paths, addon catalog.Addon, out io.Writer) (in
 	}
 
 	if removed > 0 {
-		fmt.Fprintf(out, "✓ Removed %s (%d file(s))\n", addon.EffectiveDisplayName(), removed)
+		fmt.Fprintf(out, "✓ Removed %s (%s)\n", addon.EffectiveDisplayName(), formatFileCount(removed))
 	}
 	return removed, nil
 }

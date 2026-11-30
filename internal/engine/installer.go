@@ -1,5 +1,5 @@
-// Package engine manages downloading, verifying, extracting, tracking, and launching
-// portable OpenRCT2 builds across Linux, macOS, and Windows.
+// Package engine manages downloading, verifying, extracting, tracking, and
+// launching portable OpenRCT2 builds across Linux, macOS, and Windows.
 package engine
 
 import (
@@ -19,7 +19,8 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
-// Installer downloads and deploys portable OpenRCT2 builds from declarative channel recipes.
+// Installer downloads and deploys portable OpenRCT2 builds from declarative
+// channel recipes.
 type Installer struct {
 	Paths   *config.Paths
 	Client  *http.Client
@@ -58,7 +59,8 @@ func (ins *Installer) goarch() string {
 	return runtime.GOARCH
 }
 
-// ResolveAsset resolves the latest (or pinned fallback) tag, download URL, and SHA-256 for ch.
+// ResolveAsset resolves the latest or pinned fallback tag, download URL, and
+// SHA-256 digest for ch.
 func (ins *Installer) ResolveAsset(
 	ctx context.Context,
 	ch catalog.ChannelConfig,
@@ -105,8 +107,9 @@ func (ins *Installer) ResolveAsset(
 	return "", "", "", fmt.Errorf("no matching OpenRCT2 release asset found for %s (%s)", ch.Repo, platKey)
 }
 
-// Install downloads and installs OpenRCT2 for channel ch. When checkUpdate is true,
-// upstream release metadata is compared against any local receipt and skipped if already current.
+// Install downloads and installs OpenRCT2 for channel ch. When checkUpdate is
+// true, upstream release metadata is compared against any local receipt and
+// skipped when already current.
 func (ins *Installer) Install(
 	ctx context.Context,
 	ch catalog.ChannelConfig,
@@ -134,7 +137,7 @@ func (ins *Installer) Install(
 			}
 			fmt.Fprintf(
 				ins.Out,
-				"✓ %s%s already installed -> %s\n",
+				"✓ %s%s already installed at %s\n",
 				ch.EffectiveDisplayName(),
 				verLabel,
 				destBin,
@@ -187,7 +190,7 @@ func (ins *Installer) Install(
 		return nil, fmt.Errorf("saving engine receipt: %w", err)
 	}
 
-	fmt.Fprintf(ins.Out, "✓ Installed %s (%s) -> %s\n", ch.EffectiveDisplayName(), tag, destBin)
+	fmt.Fprintf(ins.Out, "✓ Installed %s (%s) to %s\n", ch.EffectiveDisplayName(), tag, destBin)
 	return &receipt, nil
 }
 

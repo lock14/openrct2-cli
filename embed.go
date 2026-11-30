@@ -1,5 +1,5 @@
-// Package openrct2cli provides the root embedded filesystem for curated catalog
-// entities, OpenRCT2 configuration templates, and FreeDesktop integration assets.
+// Package openrct2cli provides the root embedded filesystem for curated
+// catalog entities, OpenRCT2 configuration templates, and FreeDesktop assets.
 package openrct2cli
 
 import "embed"

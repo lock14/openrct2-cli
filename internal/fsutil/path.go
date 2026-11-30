@@ -25,7 +25,8 @@ func isWindowsReservedSegment(part string) bool {
 	return windowsReservedNames[stem]
 }
 
-// IsValidSHA256 reports whether s is a valid 64-character hexadecimal SHA-256 digest.
+// IsValidSHA256 reports whether s is a valid 64-character hexadecimal SHA-256
+// digest.
 func IsValidSHA256(s string) bool {
 	trimmed := strings.TrimSpace(s)
 	if len(trimmed) != 64 {
@@ -35,8 +36,8 @@ func IsValidSHA256(s string) bool {
 	return err == nil
 }
 
-// ValidateSHA256Hex normalizes raw to lowercase when non-empty and verifies that it
-// is a valid 64-character hexadecimal SHA-256 digest.
+// ValidateSHA256Hex normalizes raw to lowercase when non-empty and verifies
+// that it is a valid 64-character hexadecimal SHA-256 digest.
 func ValidateSHA256Hex(raw string) (string, error) {
 	trimmed := strings.ToLower(strings.TrimSpace(raw))
 	if trimmed == "" {
@@ -49,9 +50,9 @@ func ValidateSHA256Hex(raw string) (string, error) {
 }
 
 // CleanRel validates and normalizes a relative path (converting backslashes to
-// forward slashes), rejecting empty strings, NUL bytes, leading slashes, Windows
-// drive-letter prefixes, UNC prefixes, trailing spaces or dots on segments,
-// Windows reserved DOS device names, and any "." or ".." path segments.
+// slashes), rejecting empty strings, NUL bytes, leading slashes, Windows
+// drive-letter or UNC prefixes, trailing spaces or dots on segments, Windows
+// reserved DOS device names, and any "." or ".." path segments.
 func CleanRel(rel string) (string, error) {
 	if rel == "" {
 		return "", errors.New("empty relative path")

@@ -23,7 +23,8 @@ import (
 
 const desktopCacheTimeout = 5 * time.Second
 
-// RenderOptions holds machine-specific runtime values substituted into embedded templates.
+// RenderOptions holds machine-specific runtime values substituted into
+// embedded templates.
 type RenderOptions struct {
 	Display    display.Info
 	RCT2Path   string
@@ -33,7 +34,8 @@ type RenderOptions struct {
 	ExecPath   string
 }
 
-// ResolvePlayerName determines the current OS username for OpenRCT2 multiplayer defaults.
+// ResolvePlayerName determines the current OS username for OpenRCT2
+// multiplayer defaults.
 func ResolvePlayerName() string {
 	for _, envKey := range []string{"USER", "USERNAME"} {
 		if v := strings.TrimSpace(os.Getenv(envKey)); v != "" {
@@ -47,7 +49,8 @@ func ResolvePlayerName() string {
 	return "Player"
 }
 
-// FormatDesktopExec formats an executable path safely for a FreeDesktop Exec= key.
+// FormatDesktopExec formats an executable path safely for a FreeDesktop Exec=
+// key.
 func FormatDesktopExec(execPath string) string {
 	trimmed := strings.TrimSpace(execPath)
 	if trimmed == "" {
@@ -61,7 +64,8 @@ func FormatDesktopExec(execPath string) string {
 	return trimmed
 }
 
-// RenderConfigINI renders the embedded configs/openrct2/config.ini template using opts.
+// RenderConfigINI renders the embedded configs/openrct2/config.ini template
+// using opts.
 func RenderConfigINI(opts RenderOptions) (string, error) {
 	raw, err := fs.ReadFile(openrct2cli.FS, "configs/openrct2/config.ini")
 	if err != nil {
@@ -90,12 +94,14 @@ func RenderConfigINI(opts RenderOptions) (string, error) {
 	return replacer.Replace(fsutil.NormalizeLF(string(raw))), nil
 }
 
-// RenderShortcutsJSON returns the embedded configs/openrct2/shortcuts.json content.
+// RenderShortcutsJSON returns the embedded configs/openrct2/shortcuts.json
+// content.
 func RenderShortcutsJSON() ([]byte, error) {
 	return fs.ReadFile(openrct2cli.FS, "configs/openrct2/shortcuts.json")
 }
 
-// RenderDesktopEntry renders configs/desktop/OpenRCT2.desktop with the target engine binary path.
+// RenderDesktopEntry renders configs/desktop/OpenRCT2.desktop with the target
+// engine binary path.
 func RenderDesktopEntry(execPath string) (string, error) {
 	raw, err := fs.ReadFile(openrct2cli.FS, "configs/desktop/OpenRCT2.desktop")
 	if err != nil {
@@ -109,11 +115,13 @@ func RenderDesktopEntry(execPath string) (string, error) {
 	return rendered, nil
 }
 
-// DeployComponent selects which subset of configuration and desktop files to deploy.
+// DeployComponent selects which subset of configuration and desktop files to
+// deploy.
 type DeployComponent string
 
 const (
-	// ComponentAll deploys config.ini, shortcuts.json, and (on Linux) desktop and icon files.
+	// ComponentAll deploys config.ini, shortcuts.json, and Linux desktop
+	// launcher and icon files.
 	ComponentAll DeployComponent = "all"
 	// ComponentConfigs deploys both config.ini and shortcuts.json.
 	ComponentConfigs DeployComponent = "configs"
@@ -121,13 +129,14 @@ const (
 	ComponentConfig DeployComponent = "config"
 	// ComponentShortcuts deploys only shortcuts.json.
 	ComponentShortcuts DeployComponent = "shortcuts"
-	// ComponentDesktop deploys only OpenRCT2.desktop (Linux).
+	// ComponentDesktop deploys only OpenRCT2.desktop on Linux.
 	ComponentDesktop DeployComponent = "desktop"
-	// ComponentIcons deploys only hicolor PNG icons (Linux).
+	// ComponentIcons deploys only hicolor PNG icons on Linux.
 	ComponentIcons DeployComponent = "icons"
 )
 
-// ValidDeployComponents returns the canonical names accepted for --only component selection.
+// ValidDeployComponents returns the canonical names accepted for --only
+// component selection.
 func ValidDeployComponents() []string {
 	return []string{
 		string(ComponentAll),
@@ -139,7 +148,8 @@ func ValidDeployComponents() []string {
 	}
 }
 
-// ParseDeployComponent validates and normalizes a user-supplied deployment component selector.
+// ParseDeployComponent validates and normalizes a user-supplied deployment
+// component selector.
 func ParseDeployComponent(raw string) (DeployComponent, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "", "all":
@@ -171,7 +181,8 @@ type DeployOptions struct {
 	Render          RenderOptions
 }
 
-// ReadExistingGamePaths reads game_path and rct1_path from an existing config.ini on disk.
+// ReadExistingGamePaths reads game_path and rct1_path from an existing
+// config.ini on disk.
 func ReadExistingGamePaths(configINIPath string) (string, string) {
 	data, err := os.ReadFile(configINIPath)
 	if err != nil {
@@ -188,8 +199,8 @@ func ReadExistingGamePaths(configINIPath string) (string, string) {
 	return rct2, rct1
 }
 
-// UpdateConfigGamePaths surgically updates game_path or rct1_path in an existing config.ini,
-// or deploys a fresh config.ini when none exists yet.
+// UpdateConfigGamePaths updates game_path or rct1_path in an existing
+// config.ini, or deploys a fresh config.ini when none exists yet.
 func UpdateConfigGamePaths(paths *config.Paths, rct2Path, rct1Path string, out io.Writer) error {
 	if paths == nil {
 		return errors.New("nil paths")
@@ -236,7 +247,7 @@ func UpdateConfigGamePaths(paths *config.Paths, rct2Path, rct1Path string, out i
 		return err
 	}
 	if bkp != "" {
-		fmt.Fprintf(out, "  Backed up config.ini -> %s\n", filepath.Base(bkp))
+		fmt.Fprintf(out, "  Backed up config.ini to %s\n", filepath.Base(bkp))
 	}
 	if changed {
 		fmt.Fprintf(out, "✓ Updated game paths in %s\n", dest)
@@ -246,7 +257,8 @@ func UpdateConfigGamePaths(paths *config.Paths, rct2Path, rct1Path string, out i
 	return nil
 }
 
-// Deploy installs the requested OpenRCT2 configuration and desktop components idempotently.
+// Deploy installs the requested OpenRCT2 configuration and desktop components
+// idempotently.
 func Deploy(paths *config.Paths, opts DeployOptions, out io.Writer) error {
 	if paths == nil {
 		return errors.New("nil configuration paths")
@@ -303,7 +315,7 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 	dest := filepath.Join(paths.OpenRCT2Dir, "config.ini")
 	existingRCT2, existingRCT1 := ReadExistingGamePaths(dest)
 
-	// Preserve existing valid game paths when caller did not supply newly discovered ones.
+	// Preserve valid game paths when caller supplies no new ones.
 	if opts.Render.RCT2Path == "" {
 		if _, ok := gamedata.ValidateRCT2Dir(existingRCT2); ok {
 			opts.Render.RCT2Path = existingRCT2
@@ -314,7 +326,7 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 	}
 
 	if existingBytes, err := os.ReadFile(dest); err == nil && !opts.Force {
-		// Non-destructive default: preserve existing user config.ini, only backfilling missing or invalid game paths.
+		// Preserve user config.ini and backfill missing game paths.
 		updates := make(map[string]string)
 		if _, ok := gamedata.ValidateRCT2Dir(existingRCT2); !ok && opts.Render.RCT2Path != "" {
 			updates["game_path"] = FormatINIString(opts.Render.RCT2Path)
@@ -323,7 +335,7 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 			updates["rct1_path"] = FormatINIString(opts.Render.RCT1Path)
 		}
 		if len(updates) == 0 {
-			fmt.Fprintf(out, "✓ Preserved existing config.ini -> %s (use --force to overwrite with template)\n", dest)
+			fmt.Fprintf(out, "✓ Preserved existing config.ini at %s (use --force to overwrite with template)\n", dest)
 			return nil
 		}
 		merged := SetINIValues(string(existingBytes), "general", updates)
@@ -332,9 +344,9 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 			return wErr
 		}
 		if bkp != "" {
-			fmt.Fprintf(out, "  Backed up existing config.ini -> %s\n", filepath.Base(bkp))
+			fmt.Fprintf(out, "  Backed up existing config.ini to %s\n", filepath.Base(bkp))
 		}
-		fmt.Fprintf(out, "✓ Linked discovered game paths in existing config.ini -> %s\n", dest)
+		fmt.Fprintf(out, "✓ Linked discovered game paths in existing config.ini at %s\n", dest)
 		return nil
 	}
 
@@ -347,31 +359,31 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 		return err
 	}
 	if bkp != "" {
-		fmt.Fprintf(out, "  Backed up existing config.ini -> %s\n", filepath.Base(bkp))
+		fmt.Fprintf(out, "  Backed up existing config.ini to %s\n", filepath.Base(bkp))
 	}
 	if changed {
 		fmt.Fprintf(
 			out,
-			"✓ Installed config.ini -> %s (%dx%d, scale %s)\n",
+			"✓ Installed config.ini to %s (%dx%d, scale %s)\n",
 			dest,
 			opts.Render.Display.FullscreenWidth,
 			opts.Render.Display.FullscreenHeight,
 			opts.Render.Display.ScaleString(),
 		)
 	} else {
-		fmt.Fprintf(out, "✓ config.ini already up to date -> %s\n", dest)
+		fmt.Fprintf(out, "✓ config.ini already up to date at %s\n", dest)
 	}
 	return nil
 }
 
 func reportAssetDeploy(out io.Writer, label, backupLabel, dest, bkp string, changed bool) {
 	if bkp != "" {
-		fmt.Fprintf(out, "  Backed up existing %s -> %s\n", backupLabel, filepath.Base(bkp))
+		fmt.Fprintf(out, "  Backed up existing %s to %s\n", backupLabel, filepath.Base(bkp))
 	}
 	if changed {
-		fmt.Fprintf(out, "✓ Installed %s -> %s\n", label, dest)
+		fmt.Fprintf(out, "✓ Installed %s to %s\n", label, dest)
 	} else {
-		fmt.Fprintf(out, "✓ %s already up to date -> %s\n", label, dest)
+		fmt.Fprintf(out, "✓ %s already up to date at %s\n", label, dest)
 	}
 }
 

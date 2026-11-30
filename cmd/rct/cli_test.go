@@ -52,7 +52,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("--version = (%q, %v)", out, err)
 	}
 
-	// Switch channel and verify get
+	// Switch channel and verify config get.
 	if _, _, err := execCLI(t, "engine", "channel", "develop"); err != nil {
 		t.Fatalf("engine channel develop: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("config get channel = (%q, %v)", out, err)
 	}
 
-	// Install configs + shortcuts, verify diff and uninstall
+	// Install configs and shortcuts, then verify diff and uninstall.
 	if _, _, err := execCLI(t, "config", "install", "--force", "--only", "configs"); err != nil {
 		t.Fatalf("config install: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("expected shortcuts.json installed: %v", err)
 	}
 
-	// Create mock engine binary so root --dry-run succeeds across all OSes
+	// Create mock engine binary so root --dry-run succeeds on every OS.
 	exeName := "openrct2"
 	if runtime.GOOS == "windows" {
 		exeName = "openrct2.exe"
@@ -93,7 +93,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("unexpected dry-run output: %s", out)
 	}
 
-	// Verify addons list, show, type filter validation, custom add, and remove
+	// Verify addons list, show, type filters, custom add, and remove.
 	out, _, err = execCLI(t, "addons", "list")
 	if err != nil || !strings.Contains(out, "ride-vehicle-editor") || !strings.Contains(out, "openmusic") {
 		t.Fatalf("addons list = (%q, %v)", out, err)
@@ -112,7 +112,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("addons remove: %v", err)
 	}
 
-	// Verify dynamic shell completion handlers
+	// Verify dynamic shell completion handlers.
 	compOut, _, err := execCLI(t, "__complete", "config", "set", "")
 	if err != nil || !strings.Contains(compOut, "openrct2_dir") {
 		t.Fatalf("__complete config set = (%q, %v)", compOut, err)
@@ -130,7 +130,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("__complete addons install = (%q, %v)", compOut, err)
 	}
 
-	// Verify addons build synchronizes README.md in a temporary directory
+	// Verify addons build synchronizes README.md in a temp directory.
 	buildDir := t.TempDir()
 	seedReadme := "# Title\n\n## Curated asset packs and plugins\n\noutdated\n\n## Footer\n"
 	_ = os.WriteFile(filepath.Join(buildDir, "README.md"), []byte(seedReadme), 0o644)
@@ -138,7 +138,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("addons build = (%q, %v)", out, err)
 	}
 
-	// Verify games set & status with mock RCT2 directory
+	// Verify games set and status with a mock RCT2 directory.
 	rct2Mock := filepath.Join(t.TempDir(), "RCT2")
 	_ = os.MkdirAll(filepath.Join(rct2Mock, "Data"), 0o755)
 	_ = os.MkdirAll(filepath.Join(rct2Mock, "ObjData"), 0o755)
@@ -151,7 +151,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 		t.Fatalf("games status = (%q, %v)", out, err)
 	}
 
-	// Clean uninstall
+	// Clean uninstall.
 	if _, _, err := execCLI(t, "config", "uninstall"); err != nil {
 		t.Fatalf("config uninstall: %v", err)
 	}
@@ -163,7 +163,7 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 func TestCLISubcommandsEndToEnd(t *testing.T) {
 	openrct2Dir, binDir := setupIsolatedEnv(t)
 
-	// Help, engine status, engine channel get
+	// Help, engine status, and engine channel lookup.
 	if out, _, err := execCLI(t, "--help"); err != nil || !strings.Contains(out, "rct [file|uri]") {
 		t.Fatalf("--help failed: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestCLISubcommandsEndToEnd(t *testing.T) {
 		t.Fatalf("engine channel = (%q, %v)", out, err)
 	}
 
-	// Config show, get/set all keys, and error paths
+	// Config show, get and set all keys, and error paths.
 	if out, _, err := execCLI(t, "config", "show"); err != nil || !strings.Contains(out, "CLI Config File:") {
 		t.Fatalf("config show = (%q, %v)", out, err)
 	}
@@ -201,7 +201,7 @@ func TestCLISubcommandsEndToEnd(t *testing.T) {
 		t.Fatal("expected error on unknown config set key")
 	}
 
-	// Games scan with mock Steam library
+	// Games scan with mock Steam library.
 	steamMock := filepath.Join(t.TempDir(), "Steam")
 	rct2Dir := filepath.Join(steamMock, "steamapps", "common", "Roller Coaster Tycoon 2")
 	rct1Dir := filepath.Join(steamMock, "steamapps", "common", "RollerCoaster Tycoon Deluxe")
@@ -221,7 +221,7 @@ func TestCLISubcommandsEndToEnd(t *testing.T) {
 		t.Fatalf("games scan apply: %v", err)
 	}
 
-	// Config diff & sync into temp repo
+	// Config diff and sync into a temporary repository.
 	if _, _, err := execCLI(t, "config", "install", "--force", "--only", "shortcuts"); err != nil {
 		t.Fatalf("config install shortcuts: %v", err)
 	}
@@ -235,7 +235,7 @@ func TestCLISubcommandsEndToEnd(t *testing.T) {
 		t.Fatalf("config sync: %v", err)
 	}
 
-	// Setup with pre-populated mock engine binary and --skip-addons (zero live network calls)
+	// Run setup with a mock engine binary and --skip-addons offline.
 	if runtime.GOOS == "windows" {
 		engDir := filepath.Join(filepath.Dir(binDir), "engine")
 		_, _, _ = execCLI(t, "config", "set", "engine_dir", engDir)
@@ -250,14 +250,14 @@ func TestCLISubcommandsEndToEnd(t *testing.T) {
 		t.Fatalf("setup --skip-addons = (%q, %v)", out, err)
 	}
 
-	// Addons lint against repository root
+	// Addons lint against repository root.
 	repoRoot := filepath.Clean(filepath.Join("..", ".."))
 	if out, _, err := execCLI(t, "addons", "lint", repoRoot); err != nil ||
 		!strings.Contains(out, "passed validation") {
 		t.Fatalf("addons lint = (%q, %v)", out, err)
 	}
 
-	// Clean uninstall --all
+	// Clean uninstall --all.
 	if _, _, err := execCLI(t, "config", "uninstall", "--all"); err != nil {
 		t.Fatalf("config uninstall --all: %v", err)
 	}

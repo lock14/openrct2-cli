@@ -20,19 +20,24 @@ import (
 	"time"
 )
 
-// MaxBackupsPerFile is the maximum number of timestamped backup files retained per target file.
+// MaxBackupsPerFile is the maximum number of timestamped backup files retained
+// per target file.
 const MaxBackupsPerFile = 3
 
-// MaxDownloadBytes is the maximum payload size (2 GiB) accepted by DownloadVerifiedContext.
+// MaxDownloadBytes is the maximum payload size (2 GiB) accepted by
+// DownloadVerifiedContext.
 const MaxDownloadBytes int64 = 2 << 30
 
-// MaxExtractFileBytes is the maximum decompressed size (2 GiB) accepted per archive entry.
+// MaxExtractFileBytes is the maximum decompressed size (2 GiB) accepted per
+// archive entry.
 const MaxExtractFileBytes int64 = 2 << 30
 
-// MaxExtractTotalBytes is the maximum total decompressed bytes (8 GiB) accepted per archive.
+// MaxExtractTotalBytes is the maximum total decompressed bytes (8 GiB)
+// accepted per archive.
 const MaxExtractTotalBytes int64 = 8 << 30
 
-// MaxZipEntries is the maximum number of entries accepted when extracting a ZIP archive.
+// MaxZipEntries is the maximum number of entries accepted when extracting a
+// ZIP archive.
 const MaxZipEntries = 16384
 
 // UserAgent is the HTTP User-Agent header sent on all outbound requests.
@@ -168,17 +173,17 @@ func RemoveBackups(path string) {
 	}
 }
 
-// WriteFileAtomic writes data to path atomically via a temporary file in the
-// same directory and os.Rename. If path already exists, a timestamped backup is
-// created first via BackupFile and its path is returned.
+// WriteFileAtomic writes data to path atomically via a temporary sibling file
+// and os.Rename. If path already exists, it creates a `.bak.<timestamp>`
+// backup (retaining MaxBackupsPerFile) and returns the backup path.
 func WriteFileAtomic(path string, data []byte, perm os.FileMode) (string, error) {
 	_, backupPath, err := WriteReaderAtomic(path, bytes.NewReader(data), perm)
 	return backupPath, err
 }
 
-// WriteFileAtomicIfChanged writes data to path atomically only when path does not
-// exist as a regular file or its exact bytes differ from data. When unchanged,
-// it returns (false, "", nil) without creating a backup.
+// WriteFileAtomicIfChanged writes data to path atomically only when path does
+// not exist as a regular file or its exact bytes differ from data. When
+// unchanged, it returns (false, "", nil) without creating a backup.
 func WriteFileAtomicIfChanged(path string, data []byte, perm os.FileMode) (bool, string, error) {
 	if path == "" {
 		return false, "", errors.New("empty file path")
@@ -254,9 +259,9 @@ func WriteSymlinkAtomic(linkDest, targetPath string) error {
 	return nil
 }
 
-// WriteReaderAtomic streams r to path atomically via a temporary file in the
-// same directory and os.Rename. If path already exists, a timestamped backup is
-// created first via BackupFile and its path is returned alongside the byte count.
+// WriteReaderAtomic streams r to path atomically via a temporary sibling file
+// and os.Rename. If path already exists, it creates a `.bak.<timestamp>`
+// backup (retaining MaxBackupsPerFile) and returns the byte count and backup.
 func WriteReaderAtomic(path string, r io.Reader, perm os.FileMode) (int64, string, error) {
 	if path == "" {
 		return 0, "", errors.New("empty file path")
@@ -264,8 +269,8 @@ func WriteReaderAtomic(path string, r io.Reader, perm os.FileMode) (int64, strin
 	return writeReaderTempAndRename(path, r, perm, true, nil)
 }
 
-// WriteLimitedReaderAtomic streams r to path atomically while rejecting payloads
-// exceeding maxBytes before any existing target file is backed up or overwritten.
+// WriteLimitedReaderAtomic streams r to path atomically while rejecting
+// payloads over maxBytes before backing up or overwriting an existing file.
 func WriteLimitedReaderAtomic(
 	path string,
 	r io.Reader,

@@ -1,5 +1,6 @@
-// Package gamedata discovers and validates RollerCoaster Tycoon 1 and 2 installations
-// across Steam libraries, GOG directories, Wine prefixes, and local paths.
+// Package gamedata discovers and validates RollerCoaster Tycoon 1 and 2
+// installations across Steam libraries, GOG directories, Wine prefixes, and
+// local paths.
 package gamedata
 
 import (
@@ -37,7 +38,8 @@ func ParseVDFPaths(r io.Reader) []string {
 	return paths
 }
 
-// ParseLibraryFolders reads a Steam libraryfolders.vdf file and returns existing library roots.
+// ParseLibraryFolders reads a Steam libraryfolders.vdf file and returns
+// existing library root directories.
 func ParseLibraryFolders(vdfPath string) []string {
 	f, err := os.Open(vdfPath)
 	if err != nil {
@@ -54,7 +56,8 @@ func ParseLibraryFolders(vdfPath string) []string {
 	return paths
 }
 
-// DefaultSearchRoots returns candidate Steam, GOG, Wine, and local game installation roots.
+// DefaultSearchRoots returns candidate Steam, GOG, Wine, and local game
+// installation roots for the current operating system.
 func DefaultSearchRoots(extraHints ...string) []string {
 	home, _ := os.UserHomeDir()
 	return SearchRootsForOS(runtime.GOOS, home, extraHints...)
@@ -221,9 +224,10 @@ func looksLikeRCTFolder(name string) bool {
 		strings.Contains(lower, "tycoon")
 }
 
-// ValidateRCT2Dir checks whether dir is a valid RollerCoaster Tycoon 2 or RCT Classic root.
-// It returns (EditionRCT2, true) for retail, Steam, or GOG RCT2 installs,
-// (EditionRCTClassic, true) for RCT Classic installs, or ("", false).
+// ValidateRCT2Dir checks whether dir is a valid RollerCoaster Tycoon 2 or
+// RollerCoaster Tycoon Classic root. It returns (EditionRCT2, true) for
+// retail, Steam, or GOG RCT2 installs, (EditionRCTClassic, true) for Classic
+// installs, or ("", false) otherwise.
 func ValidateRCT2Dir(dir string) (string, bool) {
 	if strings.TrimSpace(dir) == "" {
 		return "", false
@@ -237,7 +241,8 @@ func ValidateRCT2Dir(dir string) (string, bool) {
 	return "", false
 }
 
-// ValidateRCT1Dir checks whether dir is a valid RollerCoaster Tycoon 1 installation.
+// ValidateRCT1Dir checks whether dir is a valid RollerCoaster Tycoon 1
+// installation.
 func ValidateRCT1Dir(dir string) bool {
 	if strings.TrimSpace(dir) == "" {
 		return false
@@ -261,8 +266,9 @@ var knownSubfolders = []string{
 	"RCT",
 }
 
-// Discover scans candidate roots (and Steam or GOG child folders beneath them) for RCT2 and RCT1.
-// Standard RCT2 (Triple Thrill Pack) takes precedence over RCT Classic when both exist.
+// Discover scans candidate roots and Steam or GOG child folders beneath them
+// for RCT2 and RCT1. Standard RCT2 takes precedence over RollerCoaster Tycoon
+// Classic when both exist.
 func Discover(roots []string) DiscoveryResult {
 	var candidates []string
 	seen := make(map[string]bool)

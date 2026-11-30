@@ -23,7 +23,7 @@ func TestLintCuratedCatalogAndTemplates(t *testing.T) {
 		t.Fatalf("unexpected curated catalog lint issues: %v", issues)
 	}
 
-	// Verify SyncReadme round-trip and ResolveAddonsDocPath preference for docs/reference.md
+	// Verify SyncReadme round-trip and ResolveAddonsDocPath preference.
 	tmpRoot := t.TempDir()
 	tmpReadme := filepath.Join(tmpRoot, "README.md")
 	sample := "# Title\n\n## Curated asset packs and plugins\n\nold\n\n## Next section\n\nbody\n"

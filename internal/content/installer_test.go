@@ -72,7 +72,7 @@ func TestInstallUpgradePruneAndUninstallAddons(t *testing.T) {
 	paths.SetConfigDir(filepath.Join(root, "cfg"))
 	paths.SetStateDir(filepath.Join(root, "state"))
 
-	// Create an unrelated custom user object to ensure upgrades/uninstalls never touch it
+	// Ensure upgrades and uninstalls preserve unrelated user objects.
 	unrelatedObj := filepath.Join(paths.OpenRCT2Dir, "object", "custom", "myride.parkobj")
 	if err := os.MkdirAll(filepath.Dir(unrelatedObj), 0o755); err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestInstallUpgradePruneAndUninstallAddons(t *testing.T) {
 		t.Fatal("expected both addons installed")
 	}
 
-	// Upgrade openmusic to v2 with Force=true and verify legacy_v1.parkobj is pruned
+	// Upgrade openmusic with Force=true and verify legacy_v1 is pruned.
 	zipAddonV2 := zipAddonV1
 	zipAddonV2.Version = "v1.6.1"
 	zipAddonV2.Source.URL = srv.URL + "/openmusic-v2.zip"
@@ -139,7 +139,7 @@ func TestInstallUpgradePruneAndUninstallAddons(t *testing.T) {
 		t.Fatal("expected superseded legacy_v1.parkobj pruned on upgrade")
 	}
 
-	// Uninstall openmusic and verify all v2 files are removed while benchwarmer + unrelatedObj stay
+	// Uninstall openmusic while preserving benchwarmer and unrelatedObj.
 	removed, err := UninstallAddon(paths, zipAddonV2, &out)
 	if err != nil || removed != 3 {
 		t.Fatalf("UninstallAddon(openmusic) = (%d, %v), want (3, nil)", removed, err)
@@ -151,7 +151,7 @@ func TestInstallUpgradePruneAndUninstallAddons(t *testing.T) {
 		t.Fatal("expected benchwarmer to remain installed")
 	}
 
-	// Verify corrupt addon-receipts.json fails safely instead of clobbering existing receipts
+	// Verify corrupt addon-receipts.json fails safely without clobbering.
 	if err := os.WriteFile(paths.AddonReceiptsFile, []byte("{corrupt"), 0o644); err != nil {
 		t.Fatal(err)
 	}

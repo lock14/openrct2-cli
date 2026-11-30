@@ -7,3 +7,14 @@ vocab:
   - RCT1
   - RCT2
   - WASD
+
+markdownlint:
+  tw-atomic-bullets:
+    max_words: 85
+    max_sentences: 2
+    max_paragraphs: 1
+    max_depth: 3
+
+vale:
+  TechnicalWriting.SentenceLength: error
+  TechnicalWriting.EmbeddedListCommas: error

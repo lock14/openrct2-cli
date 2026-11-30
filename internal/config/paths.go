@@ -1,4 +1,5 @@
-// Package config provides platform-idiomatic path resolution and persistent CLI settings.
+// Package config provides platform-idiomatic path resolution and persistent
+// CLI settings.
 package config
 
 import (
@@ -8,7 +9,8 @@ import (
 	"strings"
 )
 
-// Paths holds resolved platform-idiomatic filesystem paths for OpenRCT2 and rct.
+// Paths holds resolved platform-idiomatic filesystem paths for OpenRCT2 and
+// rct.
 type Paths struct {
 	OpenRCT2Dir       string
 	SaveDir           string
@@ -49,7 +51,8 @@ func resolveHomeDir(targetOS string) string {
 	return os.TempDir()
 }
 
-// ResolveFor returns platform-idiomatic paths for targetOS ("linux", "darwin", or "windows").
+// ResolveFor returns platform-idiomatic paths for targetOS ("linux", "darwin",
+// or "windows").
 func ResolveFor(targetOS string) *Paths {
 	home := resolveHomeDir(targetOS)
 	p := &Paths{}
@@ -79,7 +82,7 @@ func ResolveFor(targetOS string) *Paths {
 		p.SetConfigDir(cliRoot)
 		p.SetStateDir(filepath.Join(cliRoot, "state"))
 
-		// Microsoft FOLDERID_UserProgramFiles standard (%LOCALAPPDATA%\Programs\OpenRCT2)
+		// Use FOLDERID_UserProgramFiles (%LOCALAPPDATA%\Programs).
 		programsRoot := filepath.Join(localAppData, "Programs", "OpenRCT2")
 		p.BinDir = filepath.Join(programsRoot, "bin")
 		p.EngineDir = filepath.Join(programsRoot, "engine")
@@ -118,7 +121,8 @@ func ResolveFor(targetOS string) *Paths {
 	return p
 }
 
-// SetOpenRCT2Dir updates OpenRCT2Dir and synchronizes SaveDir, PluginDir, AssetPackDir, and SequenceDir.
+// SetOpenRCT2Dir updates OpenRCT2Dir and synchronizes SaveDir, PluginDir,
+// AssetPackDir, and SequenceDir.
 func (p *Paths) SetOpenRCT2Dir(dir string) {
 	p.OpenRCT2Dir = dir
 	p.SaveDir = filepath.Join(dir, "save")
@@ -134,7 +138,8 @@ func (p *Paths) SetConfigDir(dir string) {
 	p.CatalogDir = filepath.Join(dir, "catalog.d")
 }
 
-// SetStateDir updates StateDir and synchronizes EngineReceiptFile and AddonReceiptsFile.
+// SetStateDir updates StateDir and synchronizes EngineReceiptFile and
+// AddonReceiptsFile.
 func (p *Paths) SetStateDir(dir string) {
 	p.StateDir = dir
 	p.EngineReceiptFile = filepath.Join(dir, "engine-receipt.json")
@@ -154,7 +159,8 @@ func (p *Paths) SetAppsDir(targetOS, dir string) {
 	}
 }
 
-// EnginePayloadForOS returns the managed engine payload path inside EngineDir for targetOS.
+// EnginePayloadForOS returns the managed engine payload path inside EngineDir
+// for targetOS.
 func (p *Paths) EnginePayloadForOS(targetOS string) string {
 	if p == nil {
 		return ""
@@ -169,7 +175,8 @@ func (p *Paths) EnginePayloadForOS(targetOS string) string {
 	}
 }
 
-// ManagedEngineBinaryForOS returns the primary OpenRCT2 entrypoint path for targetOS.
+// ManagedEngineBinaryForOS returns the primary OpenRCT2 entrypoint path for
+// targetOS.
 func (p *Paths) ManagedEngineBinaryForOS(targetOS string) string {
 	if p == nil {
 		return ""
@@ -180,7 +187,8 @@ func (p *Paths) ManagedEngineBinaryForOS(targetOS string) string {
 	return filepath.Join(p.BinDir, "openrct2")
 }
 
-// ManagedHeadlessBinaryForOS returns the headless CLI executable path on Windows or the main binary on Unix.
+// ManagedHeadlessBinaryForOS returns the headless CLI executable path on
+// Windows or the primary binary path on Unix platforms.
 func (p *Paths) ManagedHeadlessBinaryForOS(targetOS string) string {
 	if p == nil {
 		return ""
