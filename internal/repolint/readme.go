@@ -1,9 +1,9 @@
 package repolint
 
 import (
-	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/lock14/openrct2-cli/internal/catalog"
@@ -11,6 +11,15 @@ import (
 )
 
 const addonsHeading = "## Curated asset packs and plugins"
+
+// ResolveAddonsDocPath returns docs/reference.md when present under rootDir, falling back to README.md.
+func ResolveAddonsDocPath(rootDir string) string {
+	refPath := filepath.Join(rootDir, "docs", "reference.md")
+	if _, err := os.Stat(refPath); err == nil {
+		return refPath
+	}
+	return filepath.Join(rootDir, "README.md")
+}
 
 // GenerateAddonsSection renders the Markdown section for all curated asset packs and plugins.
 func GenerateAddonsSection(cat *catalog.Catalog) string {
@@ -48,16 +57,16 @@ func GenerateAddonsSection(cat *catalog.Catalog) string {
 	return b.String()
 }
 
-// SyncReadme replaces the "## Curated asset packs and plugins" section in readmePath.
-func SyncReadme(readmePath string, cat *catalog.Catalog) error {
-	raw, err := os.ReadFile(readmePath)
+// SyncReadme replaces the "## Curated asset packs and plugins" section in docPath.
+func SyncReadme(docPath string, cat *catalog.Catalog) error {
+	raw, err := os.ReadFile(docPath)
 	if err != nil {
 		return err
 	}
 	text := fsutil.NormalizeLF(string(raw))
 	start := strings.Index(text, addonsHeading+"\n")
 	if start < 0 {
-		return errors.New("could not find '## Curated asset packs and plugins' heading in README.md")
+		return fmt.Errorf("could not find %q heading in %s", addonsHeading, filepath.Base(docPath))
 	}
 
 	rest := text[start+len(addonsHeading)+1:]
@@ -70,9 +79,9 @@ func SyncReadme(readmePath string, cat *catalog.Catalog) error {
 		updated = text[:start] + section
 	}
 
-	if _, _, err := fsutil.WriteTextAtomicIfChanged(readmePath, updated, 0o644); err != nil {
+	if _, _, err := fsutil.WriteTextAtomicIfChanged(docPath, updated, 0o644); err != nil {
 		return err
 	}
-	fsutil.RemoveBackups(readmePath)
+	fsutil.RemoveBackups(docPath)
 	return nil
 }

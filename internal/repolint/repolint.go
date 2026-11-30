@@ -1,5 +1,5 @@
 // Package repolint validates curated catalog entities, configuration templates,
-// documentation typography and link hygiene, and README.md catalog table parity.
+// documentation typography and link hygiene, and curated catalog table parity.
 package repolint
 
 import (
@@ -40,7 +40,7 @@ func (i Issue) String() string {
 	return fmt.Sprintf("%s: %s", i.Location, i.Message)
 }
 
-// LintRepo runs catalog, template, documentation, and README table parity checks on rootDir.
+// LintRepo runs catalog, template, documentation, and curated catalog table parity checks on rootDir.
 func LintRepo(rootDir string) []Issue {
 	var issues []Issue
 	addErr := func(where, format string, a ...any) {
@@ -62,12 +62,12 @@ func LintRepo(rootDir string) []Issue {
 	lintDocumentation(rootDir, addErr)
 
 	if cat != nil {
-		readmePath := filepath.Join(rootDir, "README.md")
-		if raw, readErr := os.ReadFile(readmePath); readErr == nil {
+		addonsDocPath := ResolveAddonsDocPath(rootDir)
+		if raw, readErr := os.ReadFile(addonsDocPath); readErr == nil {
 			expectedBlock := GenerateAddonsSection(cat)
 			if !strings.Contains(fsutil.NormalizeLF(string(raw)), strings.TrimSpace(expectedBlock)) {
 				addErr(
-					filepath.ToSlash(readmePath),
+					filepath.ToSlash(addonsDocPath),
 					"Curated add-ons table is out of sync with catalog/*.json (run 'rct addons build')",
 				)
 			}
@@ -246,6 +246,13 @@ func lintDocumentation(rootDir string, addErr issueReporter) {
 		"llms.txt",
 		filepath.Join(".github", "PULL_REQUEST_TEMPLATE.md"),
 	}
+	if entries, err := os.ReadDir(filepath.Join(rootDir, "docs")); err == nil {
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasSuffix(strings.ToLower(entry.Name()), ".md") {
+				docFiles = append(docFiles, filepath.Join("docs", entry.Name()))
+			}
+		}
+	}
 	for _, relDoc := range docFiles {
 		lintMarkdownDoc(rootDir, relDoc, addErr)
 	}
@@ -287,7 +294,9 @@ func lintMarkdownDoc(rootDir, relDoc string, addErr issueReporter) {
 		addErr(where, "contains decorative emoji %q", m)
 	}
 
-	isUserFacingDoc := relDoc == "README.md" || relDoc == "CONTRIBUTING.md"
+	isUserFacingDoc := relDoc == "README.md" ||
+		relDoc == "CONTRIBUTING.md" ||
+		strings.HasPrefix(filepath.ToSlash(relDoc), "docs/")
 	lines := strings.Split(text, "\n")
 	inFence := false
 	fenceLang := ""

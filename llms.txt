@@ -85,13 +85,13 @@ rct
   receipts and superseded file pruning.
 - `internal/fsutil/`: Atomic writes for files, JSON, and symlinks alongside change-detected timestamped backups. Also
   provides `CleanRel`, `SafeJoin`, `os.OpenRoot` bounded ZIP extraction, and verified HTTP downloads.
-- `internal/repolint/`: Catalog schema, SHA-256, template placeholder, documentation link, and `README.md` parity
-  linter.
+- `internal/repolint/`: Catalog schema, SHA-256, template placeholder, documentation link, and `docs/reference.md`
+  parity linter.
 
 ## Key design invariants
 
 - **Single source of truth**: `catalog/*.json` drives both runtime add-on management and the curated add-ons table in
-  `README.md` via `rct addons build` and `rct addons lint`.
+  `docs/reference.md` via `rct addons build` and `rct addons lint`.
 - **Zero personal paths in repository**: Templates use placeholder tokens for display dimensions (`__FULLSCREEN_WIDTH__`
   and `__WINDOW_SCALE__`) alongside path and identity tokens (`"__GAME_PATH__"`, `"__RCT1_PATH__"`, `"__SAVE_DIR__"`,
   `"__USER__"`, and `__OPENRCT2_EXEC__`).
@@ -104,8 +104,11 @@ rct
 
 ## References
 
-- [README.md](README.md): End-user quick start, CLI command reference, keybindings, curated add-ons, directory layouts,
-  and troubleshooting.
+- [README.md](README.md): End-user landing page, installation, quick start, first-5-minutes tour, and troubleshooting.
+- [docs/guide.md](docs/guide.md): Task guides for launching OpenRCT2, engine channels, game discovery, custom add-ons,
+  and configuration management.
+- [docs/reference.md](docs/reference.md): Unified lookup tables for CLI commands, keybindings, curated add-ons,
+  `config.json` keys, environment variables, and directory layouts.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Prerequisites, `Makefile` targets, architecture map, catalog workflow, and coding
   standards.
 - [AGENTS.md](AGENTS.md): Repository invariants, safety policies, package conventions, and verification checklist.

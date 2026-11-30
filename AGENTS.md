@@ -7,9 +7,9 @@
     release channels (`release` and `develop`), official asset packs, and community JavaScript plugins.
   - **Single root embed**: Embed all curated assets once at the repository root in `embed.go` (`openrct2cli.FS`). Don't
     create duplicate asset copies inside `internal/`.
-  - **Synchronize and lint**: Run `rct addons build` to synchronize `catalog/*.json` into `README.md`. Run
+  - **Synchronize and lint**: Run `rct addons build` to synchronize `catalog/*.json` into `docs/reference.md`. Run
     `rct addons lint` to validate JSON schemas, SHA-256 digests, template placeholders, personal path rules, and
-    `README.md` table parity.
+    curated catalog table parity.
   - **Parity verification**: Run `make check` to verify formatting, module hygiene, and static analysis (`go vet`,
     `revive`, and `desktop-file-validate`). It also runs race-enabled unit tests and audits path invariants.
 
@@ -74,10 +74,12 @@
     `rct` so it never collides with upstream executables on `$PATH`.
 
 - **Documentation boundaries and continuous learning**:
-  - **Mandatory synchronization**: Update `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, and `llms.txt` in the same change
-    whenever CLI behavior, catalog items, or directory layouts change.
-  - **User-facing README boundaries**: Focus `README.md` strictly on end-user workflows such as installation, setup, CLI
-    usage, keybindings, add-ons, and troubleshooting. Never leak maintainer internals or agent rules into `README.md`.
+  - **Mandatory synchronization**: Update `README.md`, `docs/`, `CONTRIBUTING.md`, `AGENTS.md`, and `llms.txt` together
+    whenever CLI behavior or catalog layouts change.
+  - **Progressive Diátaxis split**: Keep `README.md` as a concise tutorial on-ramp (`<= 300` lines) with quick start,
+    installation, a first-5-minutes tour, a documentation map, and troubleshooting. Place workflow recipes in
+    `docs/guide.md`, unified lookup tables and the generated add-ons catalog in `docs/reference.md`, and contributor
+    internals in `CONTRIBUTING.md`. Never leak maintainer internals or agent rules into `README.md` or `docs/`.
   - **Typography hygiene**: Avoid decorative emojis, horizontal rules, bolded first-column table cells, and stacked
     formatting spans. Also avoid prose slashes, Latin abbreviations, and raw ASCII arrows outside inline or fenced code,
     and keep domain proper nouns in `.tw-lint.yaml`.
@@ -106,7 +108,7 @@
   macOS `.app` and Windows portable `.zip` installer and uninstaller, receipt tracker, and launcher (`PrepareLaunch`).
 - `internal/content/`: SHA-256-verified asset pack and JavaScript plugin installer and uninstaller with per-addon file
   receipts and superseded file pruning on upgrade.
-- `internal/repolint/`: Catalog, template, documentation, link and anchor, and `README.md` table parity linter.
+- `internal/repolint/`: Catalog, template, documentation, link and anchor, and `docs/reference.md` table parity linter.
 
 ## Verification checklist
 
@@ -115,5 +117,5 @@ Before completing any change:
 1. Run `./bin/rct addons build` if any `catalog/addon.*.json` metadata changed.
 2. Run `make check` to verify formatting, `go mod tidy`, static analysis (`go vet`, `revive`, and
    `desktop-file-validate`), and race-enabled unit tests. Confirm the path invariant audit passes.
-3. Run `./bin/rct addons lint` to verify catalog digests, template tokens, documentation links, and `README.md` parity.
+3. Run `./bin/rct addons lint` to verify catalog digests, template tokens, documentation links, and catalog parity.
 4. Verify `git diff` contains zero hardcoded personal paths or usernames.
