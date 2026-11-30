@@ -30,7 +30,7 @@ func TestValidateAndDiscoverSteamAndGOG(t *testing.T) {
 	t.Parallel()
 	tmp := t.TempDir()
 
-	// Create mock Steam library with RCT2 (lowercase data/g1.dat to verify case-insensitivity) and RCT1 Deluxe
+	// Create mock Steam library with lowercase data/g1.dat and RCT1 Deluxe.
 	steamRoot := filepath.Join(tmp, "Steam")
 	rct2Dir := filepath.Join(steamRoot, "steamapps", "common", "Roller Coaster Tycoon 2")
 	rct1Dir := filepath.Join(steamRoot, "steamapps", "common", "RollerCoaster Tycoon Deluxe")
@@ -55,7 +55,7 @@ func TestValidateAndDiscoverSteamAndGOG(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Also create RCT Classic to verify standard RCT2 takes precedence over Classic
+	// Create Classic to verify standard RCT2 takes precedence.
 	classicDir := filepath.Join(steamRoot, "steamapps", "common", "RollerCoaster Tycoon Classic")
 	if err := os.MkdirAll(filepath.Join(classicDir, "Assets"), 0o755); err != nil {
 		t.Fatal(err)
@@ -81,7 +81,7 @@ func TestValidateAndDiscoverSteamAndGOG(t *testing.T) {
 		t.Fatalf("Classic fallback = %+v", resClassic)
 	}
 
-	// Verify ParseLibraryFolders on disk and SearchRootsForOS across platforms
+	// Verify ParseLibraryFolders and SearchRootsForOS across platforms.
 	secondaryLib := filepath.Join(tmp, "SecondarySteamLib")
 	if err := os.MkdirAll(secondaryLib, 0o755); err != nil {
 		t.Fatal(err)

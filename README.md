@@ -85,8 +85,8 @@ Running `rct setup` handles five steps automatically so you can open a park righ
 1. **Find base game files**: Scans Steam, GOG, Wine prefixes, and local folders for *RollerCoaster Tycoon 2*,
    *RollerCoaster Tycoon Classic*, and *RollerCoaster Tycoon Deluxe*.
 2. **Deploy display-tuned configs and controls**: Detects your monitor resolution and HiDPI scale, configures smooth
-   frame pacing, installs WASD camera shortcuts, and adds a Linux desktop launcher and icon. Existing `config.ini`
-   tweaks stay intact unless you pass `--force`.
+   frame pacing, and adds a Linux desktop launcher and icon. Installs W, A, S, and D (WASD) camera shortcuts while
+   keeping existing `config.ini` tweaks intact unless you pass `--force`.
 3. **Install portable OpenRCT2**: Downloads and SHA-256-verifies the current portable build for your platform without
    needing `sudo` or system-wide permissions.
 4. **Install official asset packs**: Downloads verified `OpenMusic` bonus ride tracks, `OpenSoundEffects`, and official

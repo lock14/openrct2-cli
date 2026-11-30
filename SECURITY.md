@@ -13,7 +13,7 @@ The project provides security updates for these `openrct2-cli` versions:
 
 If you discover a security vulnerability in `openrct2-cli`, report it privately using these steps:
 
-1. Don't report security vulnerabilities through public GitHub issues or discussions.
+1. Do not report security vulnerabilities through public GitHub issues or discussions.
 2. Submit a report through
    [GitHub Private Vulnerability Reporting](https://github.com/lock14/openrct2-cli/security/advisories/new).
 3. If private vulnerability reporting is unavailable, contact the maintainer directly.

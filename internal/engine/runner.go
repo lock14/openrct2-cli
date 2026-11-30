@@ -16,7 +16,8 @@ import (
 
 const legacyOptAppImage = "/opt/OpenRCT2/OpenRCT2.AppImage"
 
-// LaunchOptions configures direct OpenRCT2 execution or dry-run preview synthesis.
+// LaunchOptions configures direct OpenRCT2 execution or dry-run preview
+// synthesis.
 type LaunchOptions struct {
 	TargetOS          string
 	Headless          bool
@@ -26,15 +27,16 @@ type LaunchOptions struct {
 	ExtraArgs         []string
 }
 
-// LaunchPlan holds the resolved OpenRCT2 executable and synthesized CLI arguments.
+// LaunchPlan holds the resolved OpenRCT2 executable and synthesized CLI
+// arguments.
 type LaunchPlan struct {
 	Binary string
 	Args   []string
 	DryRun bool
 }
 
-// ResolveBinary locates an installed OpenRCT2 executable across managed user-space,
-// legacy /opt/OpenRCT2, and system PATH.
+// ResolveBinary locates an installed OpenRCT2 executable across managed
+// user-space, legacy /opt/OpenRCT2, and system PATH.
 func ResolveBinary(paths *config.Paths, headless bool, targetOS string) (string, error) {
 	if targetOS == "" {
 		targetOS = runtime.GOOS
@@ -99,7 +101,8 @@ func PrepareLaunch(paths *config.Paths, opts LaunchOptions) (*LaunchPlan, error)
 	}, nil
 }
 
-// FormatCommandPreview formats a shell-safe human-readable command preview string.
+// FormatCommandPreview formats a shell-safe human-readable command preview
+// string.
 func FormatCommandPreview(bin string, args []string) string {
 	tokens := make([]string, 0, 1+len(args))
 	tokens = append(tokens, quotePreviewToken(bin))

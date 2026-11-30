@@ -36,11 +36,13 @@ type Issue struct {
 	Message  string
 }
 
+// String formats Issue as "<location>: <message>".
 func (i Issue) String() string {
 	return fmt.Sprintf("%s: %s", i.Location, i.Message)
 }
 
-// LintRepo runs catalog, template, documentation, and curated catalog table parity checks on rootDir.
+// LintRepo runs catalog, template, documentation, and curated catalog table
+// parity checks on rootDir.
 func LintRepo(rootDir string) []Issue {
 	var issues []Issue
 	addErr := func(where, format string, a ...any) {
@@ -211,7 +213,8 @@ func lintTemplates(rootDir string, addErr issueReporter) {
 	}
 }
 
-// GitHubHeadingSlug computes the GitHub-flavored Markdown anchor slug for a heading.
+// GitHubHeadingSlug computes the GitHub-flavored Markdown anchor slug for a
+// heading.
 func GitHubHeadingSlug(heading string) string {
 	stripped := headingLinkRegex.ReplaceAllString(heading, "$1")
 	s := strings.ToLower(strings.TrimSpace(stripped))

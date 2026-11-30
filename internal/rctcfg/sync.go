@@ -18,7 +18,8 @@ const maxDisplayedDiffLines = 20
 
 var reDesktopExec = regexp.MustCompile(`(?m)^Exec=.*$`)
 
-// DiffConfigs compares live installed files against rendered repository templates.
+// DiffConfigs compares live installed files against rendered repository
+// templates.
 func DiffConfigs(paths *config.Paths, opts RenderOptions, targetOS string, out io.Writer) error {
 	if paths == nil {
 		return errors.New("nil configuration paths")
@@ -192,12 +193,13 @@ func syncTemplateFile(
 		return err
 	}
 	fsutil.RemoveBackups(repoDest)
-	fmt.Fprintf(out, "✓ Synced %s -> %s\n", livePath, repoDest)
+	fmt.Fprintf(out, "✓ Synced %s to %s\n", livePath, repoDest)
 	return nil
 }
 
-// SyncConfigs pulls live in-game tweaks from the system back into repository templates,
-// sanitizing personal paths, usernames, resolutions, and runtime timestamps to placeholders.
+// SyncConfigs pulls live in-game tweaks from the system back into repository
+// templates, sanitizing personal paths, usernames, resolutions, and runtime
+// timestamps to placeholders.
 func SyncConfigs(paths *config.Paths, repoDir, targetOS string, out io.Writer) error {
 	if paths == nil {
 		return errors.New("nil configuration paths")
@@ -248,7 +250,8 @@ func SyncConfigs(paths *config.Paths, repoDir, targetOS string, out io.Writer) e
 	return nil
 }
 
-// SanitizeConfigINI normalizes machine-specific keys in a live config.ini back into placeholders.
+// SanitizeConfigINI normalizes machine-specific keys in a live config.ini back
+// into template placeholders.
 func SanitizeConfigINI(raw string) string {
 	text := fsutil.NormalizeLF(raw)
 	text = SetINIValues(text, "general", map[string]string{
@@ -269,8 +272,9 @@ func SanitizeConfigINI(raw string) string {
 	return text
 }
 
-// Uninstall removes deployed OpenRCT2 configuration files, shortcuts, and Linux desktop and icon files
-// while preserving user saves, scenarios, tracks, and screenshots.
+// Uninstall removes deployed OpenRCT2 configuration files, shortcuts, and
+// Linux desktop and icon files while preserving user saves, scenarios, tracks,
+// and screenshots.
 func Uninstall(paths *config.Paths, targetOS string, out io.Writer) error {
 	if paths == nil {
 		return errors.New("nil configuration paths")

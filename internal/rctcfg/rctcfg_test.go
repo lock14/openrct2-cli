@@ -34,7 +34,7 @@ func TestDeployIdempotenceSyncDiffAndUninstall(t *testing.T) {
 	t.Parallel()
 	paths := makeTestPaths(t, "linux")
 
-	// Create a valid mock RCT2 directory and user save file (which Uninstall must preserve)
+	// Create a mock RCT2 folder and a save file preserved on uninstall.
 	rct2Dir := filepath.Join(t.TempDir(), "RCT2")
 	if err := os.MkdirAll(filepath.Join(rct2Dir, "Data"), 0o755); err != nil {
 		t.Fatal(err)
@@ -102,12 +102,12 @@ func TestDeployIdempotenceSyncDiffAndUninstall(t *testing.T) {
 		t.Fatalf("expected in sync diff output, got:\n%s", diffOut.String())
 	}
 
-	// SyncConfigs must fail fast when pointed at a directory missing configs/openrct2
+	// Fail fast when SyncConfigs lacks configs/openrct2 in repoDir.
 	if err := SyncConfigs(paths, t.TempDir(), "linux", &out); err == nil {
 		t.Fatal("expected SyncConfigs error when repo template directory is absent")
 	}
 
-	// Sync back into a mock repo directory and verify sanitization removes personal/temp paths
+	// Sync into a mock repository and verify personal path sanitization.
 	repoDir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(repoDir, "configs", "openrct2"), 0o755); err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestDeployIdempotenceSyncDiffAndUninstall(t *testing.T) {
 		t.Fatalf("SyncConfigs missing placeholders:\n%s", string(syncedINI))
 	}
 
-	// Uninstall must remove config.ini, shortcuts.json, and desktop files while preserving save/park.park
+	// Uninstall deployed configs and desktop files while keeping saves.
 	if err := Uninstall(paths, "linux", &out); err != nil {
 		t.Fatalf("Uninstall: %v", err)
 	}
@@ -164,7 +164,7 @@ func TestDeterministicSetINIValuesAndLCSLineDiff(t *testing.T) {
 		t.Fatalf("expected appended [general] keys before trailing section comment:\n%s", first)
 	}
 
-	// Verify LCS line diff produces minimal 1-line insertion rather than cascading false diffs
+	// Verify LCS line diff produces a minimal 1-line insertion.
 	edits := computeLineDiff(
 		[]string{"[general]", "a = 1", "b = 2", "c = 3"},
 		[]string{"[general]", "inserted = true", "a = 1", "b = 2", "c = 3"},

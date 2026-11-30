@@ -10,7 +10,8 @@ import (
 	"strings"
 )
 
-// ExtractZipOptions configures jailed ZIP extraction inside an os.Root directory.
+// ExtractZipOptions configures jailed ZIP extraction inside an os.Root
+// directory.
 type ExtractZipOptions struct {
 	StripPrefix         string
 	AllowBundleSymlinks bool
@@ -20,8 +21,8 @@ type ExtractZipOptions struct {
 	MaxEntries          int
 }
 
-// ExtractZip opens zipPath and extracts matching entries inside destRoot using os.OpenRoot,
-// returning the sorted list of extracted relative slash-separated paths.
+// ExtractZip opens zipPath and extracts matching entries inside destRoot using
+// os.OpenRoot, returning the sorted relative slash-separated paths.
 func ExtractZip(zipPath, destRoot string, opts ExtractZipOptions) ([]string, error) {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -32,8 +33,9 @@ func ExtractZip(zipPath, destRoot string, opts ExtractZipOptions) ([]string, err
 	return ExtractZipFiles(zr.File, destRoot, opts)
 }
 
-// ExtractZipFiles extracts matching entries from files inside destRoot using os.OpenRoot,
-// enforcing entry-count, per-file, and total-archive byte bounds alongside path traversal checks.
+// ExtractZipFiles extracts matching entries from files inside destRoot using
+// os.OpenRoot while enforcing entry-count, per-file, and total-archive byte
+// bounds alongside path traversal checks.
 func ExtractZipFiles(files []*zip.File, destRoot string, opts ExtractZipOptions) ([]string, error) {
 	maxEntries := opts.MaxEntries
 	if maxEntries <= 0 {

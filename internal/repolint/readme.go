@@ -12,7 +12,8 @@ import (
 
 const addonsHeading = "## Curated asset packs and plugins"
 
-// ResolveAddonsDocPath returns docs/reference.md when present under rootDir, falling back to README.md.
+// ResolveAddonsDocPath returns docs/reference.md when present under rootDir,
+// falling back to README.md.
 func ResolveAddonsDocPath(rootDir string) string {
 	refPath := filepath.Join(rootDir, "docs", "reference.md")
 	if _, err := os.Stat(refPath); err == nil {
@@ -21,7 +22,8 @@ func ResolveAddonsDocPath(rootDir string) string {
 	return filepath.Join(rootDir, "README.md")
 }
 
-// GenerateAddonsSection renders the Markdown section for all curated asset packs and plugins.
+// GenerateAddonsSection renders the Markdown section for all curated asset
+// packs and plugins.
 func GenerateAddonsSection(cat *catalog.Catalog) string {
 	var b strings.Builder
 	b.WriteString(addonsHeading + "\n\n")
@@ -57,7 +59,8 @@ func GenerateAddonsSection(cat *catalog.Catalog) string {
 	return b.String()
 }
 
-// SyncReadme replaces the "## Curated asset packs and plugins" section in docPath.
+// SyncReadme replaces the "## Curated asset packs and plugins" section in
+// docPath.
 func SyncReadme(docPath string, cat *catalog.Catalog) error {
 	raw, err := os.ReadFile(docPath)
 	if err != nil {

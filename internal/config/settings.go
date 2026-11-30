@@ -49,7 +49,8 @@ var knownConfigKeys = map[string]bool{
 	KeyRCT1Path:    true,
 }
 
-// AppConfig represents persistent user settings for openrct2-cli in <ConfigDir>/config.json.
+// AppConfig represents persistent user settings for openrct2-cli stored in
+// <ConfigDir>/config.json.
 type AppConfig struct {
 	Channel     string `json:"channel,omitempty"`
 	OpenRCT2Dir string `json:"openrct2_dir,omitempty"`
@@ -67,8 +68,8 @@ func ValidKeys() []string {
 	return slices.Clone(orderedConfigKeys)
 }
 
-// NormalizeKey normalizes a user-supplied key name (accepting hyphenated or underscored forms)
-// and validates that it is a supported CLI configuration key.
+// NormalizeKey normalizes raw (accepting hyphenated or underscored forms) and
+// validates that it names a supported CLI configuration key.
 func NormalizeKey(raw string) (string, error) {
 	norm := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(raw)), "-", "_")
 	if knownConfigKeys[norm] {
@@ -81,7 +82,8 @@ func NormalizeKey(raw string) (string, error) {
 	)
 }
 
-// NormalizeChannel validates and normalizes a release channel identifier ("release" or "develop").
+// NormalizeChannel validates and normalizes a release channel identifier
+// ("release" or "develop").
 func NormalizeChannel(raw string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "", "release", "stable":
@@ -93,7 +95,8 @@ func NormalizeChannel(raw string) (string, error) {
 	}
 }
 
-// EffectiveChannel returns the normalized active engine release channel, defaulting to "release".
+// EffectiveChannel returns the normalized active engine release channel,
+// defaulting to "release".
 func (c *AppConfig) EffectiveChannel() string {
 	if c == nil {
 		return ChannelRelease
@@ -105,7 +108,8 @@ func (c *AppConfig) EffectiveChannel() string {
 	return ch
 }
 
-// Set validates and updates a configuration field on c, returning the canonical key and stored value.
+// Set validates and updates a configuration field on c, returning the
+// canonical key and stored value.
 func (c *AppConfig) Set(rawKey, rawVal string) (string, string, error) {
 	if c == nil {
 		return "", "", errors.New("nil application config")
@@ -140,7 +144,8 @@ func (c *AppConfig) Set(rawKey, rawVal string) (string, string, error) {
 	return key, val, nil
 }
 
-// GetEffective retrieves the effective resolved value for rawKey across paths and cfg.
+// GetEffective retrieves the effective resolved value for rawKey across paths
+// and cfg.
 func GetEffective(paths *Paths, cfg *AppConfig, rawKey string) (string, error) {
 	key, err := NormalizeKey(rawKey)
 	if err != nil {
@@ -184,8 +189,8 @@ func GetEffective(paths *Paths, cfg *AppConfig, rawKey string) (string, error) {
 	}
 }
 
-// LoadConfig reads <ConfigDir>/config.json if present, returning defaults when absent.
-// Unknown top-level JSON keys are preserved in memory across SaveConfig round-trips.
+// LoadConfig reads <ConfigDir>/config.json if present, returning defaults when
+// absent. Unknown top-level JSON keys stay in memory across SaveConfig saves.
 func LoadConfig(paths *Paths) (*AppConfig, error) {
 	cfg := &AppConfig{}
 	if paths == nil || paths.ConfigFile == "" {
@@ -221,7 +226,8 @@ func LoadConfig(paths *Paths) (*AppConfig, error) {
 	return cfg, nil
 }
 
-// SaveConfig writes <ConfigDir>/config.json atomically if changed, preserving unknown keys.
+// SaveConfig writes <ConfigDir>/config.json atomically if changed, preserving
+// unknown top-level JSON keys.
 func SaveConfig(paths *Paths, cfg *AppConfig) error {
 	if paths == nil || paths.ConfigFile == "" {
 		return nil
@@ -253,7 +259,8 @@ func SaveConfig(paths *Paths, cfg *AppConfig) error {
 	return err
 }
 
-// ApplyConfigPaths applies non-empty directory overrides from cfg onto p for targetOS.
+// ApplyConfigPaths applies non-empty directory overrides from cfg onto p for
+// targetOS.
 func ApplyConfigPaths(p *Paths, cfg *AppConfig, targetOS string) {
 	if p == nil || cfg == nil {
 		return
@@ -272,7 +279,8 @@ func ApplyConfigPaths(p *Paths, cfg *AppConfig, targetOS string) {
 	}
 }
 
-// ValueSource returns "config" when cfgVal is non-empty, or "default" otherwise.
+// ValueSource returns "config" when cfgVal is non-empty, or "default"
+// otherwise.
 func ValueSource(cfgVal string) string {
 	if strings.TrimSpace(cfgVal) != "" {
 		return "config"

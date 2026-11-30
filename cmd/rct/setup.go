@@ -50,13 +50,12 @@ func newSetupCmd() *cobra.Command {
 			fmt.Fprintln(out, "============================================================")
 			fmt.Fprintln(out)
 
-			// Step 1 of 5: Discover RCT2 and RCT1 game directories.
 			fmt.Fprintln(out, ">>> Step 1/5: Auto-discovering RCT2 and RCT1 game installations...")
 			existingRCT2, existingRCT1 := rctcfg.ReadExistingGamePaths(filepath.Join(paths.OpenRCT2Dir, "config.ini"))
 			roots := gamedata.DefaultSearchRoots(cfg.RCT2Path, cfg.RCT1Path, existingRCT2, existingRCT1)
 			disc := gamedata.Discover(roots)
 			if disc.RCT2Path != "" {
-				fmt.Fprintf(out, "✓ Found %s -> %s\n", disc.RCT2Edition, disc.RCT2Path)
+				fmt.Fprintf(out, "✓ Found %s at %s\n", disc.RCT2Edition, disc.RCT2Path)
 			} else {
 				fmt.Fprintln(
 					out,
@@ -64,14 +63,13 @@ func newSetupCmd() *cobra.Command {
 				)
 			}
 			if disc.RCT1Path != "" {
-				fmt.Fprintf(out, "✓ Found RollerCoaster Tycoon 1 -> %s\n", disc.RCT1Path)
+				fmt.Fprintf(out, "✓ Found RollerCoaster Tycoon 1 at %s\n", disc.RCT1Path)
 			}
 			fmt.Fprintln(out)
 			if err := ctx.Err(); err != nil {
 				return err
 			}
 
-			// Step 2/5: Deploy configurations and Linux FreeDesktop integration
 			fmt.Fprintln(out, ">>> Step 2/5: Deploying OpenRCT2 configurations and desktop integration...")
 			disp := display.Detect()
 			if err := rctcfg.Deploy(paths, rctcfg.DeployOptions{
@@ -96,7 +94,6 @@ func newSetupCmd() *cobra.Command {
 
 			var failedSteps []string
 
-			// Step 3/5: Install portable OpenRCT2 engine
 			fmt.Fprintf(out, ">>> Step 3/5: Installing OpenRCT2 engine (%s channel)...\n", chCfg.ID)
 			engIns := engine.NewInstaller(paths, out)
 			if _, err := engIns.Install(ctx, *chCfg, force, false); err != nil {
@@ -123,7 +120,6 @@ func newSetupCmd() *cobra.Command {
 
 				contentIns := content.NewInstaller(paths, force, out)
 
-				// Step 4 of 5: Install official audio, music, and title-sequence asset packs.
 				fmt.Fprintln(out, ">>> Step 4/5: Installing official OpenRCT2 asset packs...")
 				if err := contentIns.InstallAll(ctx, packs); err != nil {
 					if ctx.Err() != nil {
@@ -137,7 +133,6 @@ func newSetupCmd() *cobra.Command {
 					return err
 				}
 
-				// Step 5 of 5: Install curated community JavaScript plugins.
 				fmt.Fprintln(out, ">>> Step 5/5: Installing curated OpenRCT2 JavaScript plugins...")
 				if err := contentIns.InstallAll(ctx, plugins); err != nil {
 					if ctx.Err() != nil {

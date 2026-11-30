@@ -332,7 +332,7 @@ func newAddonsAddCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(out, "✓ Saved custom add-on %q -> %s\n", id, savedPath)
+			fmt.Fprintf(out, "✓ Saved custom add-on %q to %s\n", id, savedPath)
 			return nil
 		},
 	}

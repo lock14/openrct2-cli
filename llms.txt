@@ -7,8 +7,9 @@
 
 `openrct2-cli` compiles to a single static binary named `rct` so it never collides with upstream's `openrct2` GUI binary
 or `openrct2-cli` headless executable on `$PATH`. From `embed.go` (`openrct2cli.FS`), it embeds display-aware
-`config.ini` templates, curated WASD `shortcuts.json` bindings, and Linux FreeDesktop launcher assets. It also embeds
-declarative release channels (`release` and `develop`), official OpenRCT2 asset packs, and community JavaScript plugins.
+`config.ini` templates and Linux FreeDesktop launcher assets alongside W, A, S, and D (WASD) `shortcuts.json` bindings.
+It also embeds declarative release channels (`release` and `develop`), official OpenRCT2 asset packs, and community
+JavaScript plugins.
 
 ## Quick start
 
@@ -21,15 +22,15 @@ rct
 ## CLI command tree
 
 - `rct [file|uri] [flags]`: Launches OpenRCT2 directly and forwards extra engine arguments.
-- `rct setup`: Runs five-step turnkey setup (game discovery, config deployment, portable engine install, official asset
-  packs, and curated JavaScript plugins).
+- `rct setup`: Runs five-step turnkey setup covering game discovery, configuration deployment, portable engine
+  installation, official asset packs, and curated JavaScript plugins.
 - `rct engine [status|install|update|channel]`: Inspects engine status and receipts, updates portable builds
-  idempotently, and switches between `release` and `develop` channels (alias `engines`).
+  idempotently, and switches between `release` and `develop` channels (aliases `engines`, plus `list` on `status`).
 - `rct games [status|scan|set]`: Validates `game_path` and `rct1_path` and discovers Steam, GOG, Wine, and local
-  installations. Also sets verified asset directories manually (aliases `game` and `gamedata`).
+  installations, or sets verified asset directories manually (aliases `game` and `gamedata`).
 - `rct addons [list|show|install|remove|add|lint]`: Manages curated and custom `catalog.d/*.json` asset packs and
-  JavaScript plugins. Aliases include `addon`, `plugins`, and `plugin`, plus the hidden maintainer command
-  `rct addons build`.
+  JavaScript plugins. Aliases include `addon`, `plugins`, and `plugin`, `fetch` on `install`, `uninstall` and `rm` on
+  `remove`, plus the hidden maintainer command `rct addons build`.
 - `rct config [show|get|set|install|diff|sync|uninstall]`: Manages `config.json` settings and deploys, diffs,
   reverse-syncs, or uninstalls OpenRCT2 configurations without touching user saves or scenarios.
 - `rct completion [bash|zsh|fish|powershell]`: Generates shell completion scripts with dynamic channel, key, component,
@@ -56,9 +57,9 @@ rct
 
 ### Environment variables
 
-- `RCT_CONFIG_DIR`: Overrides the CLI configuration directory (`config.json` and `catalog.d/`). Also redirects
+- `RCT_CONFIG_DIR`: Overrides the CLI configuration directory for `config.json` and `catalog.d/` and redirects
   `StateDir` to `<RCT_CONFIG_DIR>/state` unless you set `RCT_STATE_DIR`.
-- `RCT_STATE_DIR`: Overrides the CLI state directory (`engine-receipt.json` and `addon-receipts.json`).
+- `RCT_STATE_DIR`: Overrides the CLI state directory for `engine-receipt.json` and `addon-receipts.json`.
 - `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_STATE_HOME`: Control default Linux locations for OpenRCT2 user data, CLI
   configuration and state, portable engine payloads, and FreeDesktop integration.
 
@@ -68,15 +69,15 @@ rct
 - `catalog/`: Curated JSON entities (`channel.release.json`, `channel.develop.json`, and `addon.*.json`).
 - `configs/`: Tokenized `config.ini`, WASD `shortcuts.json`, `OpenRCT2.desktop`, and `openrct2.png`.
 - `cmd/rct/`: Cobra CLI command handlers and dynamic shell completion hooks.
-- `internal/config/`: Platform path resolution (XDG, Apple `Application Support`, and Windows
-  `FOLDERID_UserProgramFiles`) and persistent `config.json` settings. Supported keys cover `channel`, `openrct2_dir`,
-  `bin_dir`, `engine_dir`, and `apps_dir`, plus `rct2_path` and `rct1_path`.
+- `internal/config/`: Platform path resolution across XDG, Apple `Application Support`, and Windows
+  `FOLDERID_UserProgramFiles` alongside persistent `config.json` settings. Supported keys cover `channel`,
+  `openrct2_dir`, `bin_dir`, `engine_dir`, and `apps_dir`, plus `rct2_path` and `rct1_path`.
 - `internal/catalog/`: Strict entity decoder, two-layer `catalog.d` loader with quarantine, five-tier query resolver,
   and user catalog store.
-- `internal/display/`: Primary monitor resolution probing (`xrandr`, `wlr-randr`, Linux DRM, `system_profiler`, and
-  PowerShell) and HiDPI `window_scale` calculation.
-- `internal/gamedata/`: Steam `libraryfolders.vdf` parser and GOG, Wine, and local scanner. Validates RollerCoaster
-  Tycoon 2 (`g1.dat`), RollerCoaster Tycoon Classic, and RollerCoaster Tycoon 1 (`csg1.dat`) directories.
+- `internal/display/`: Primary monitor resolution probing via `xrandr`, `wlr-randr`, Linux Direct Rendering Manager
+  (DRM), `system_profiler`, and PowerShell, plus HiDPI `window_scale` calculation.
+- `internal/gamedata/`: Steam `libraryfolders.vdf` parser and GOG, Wine, and local scanner. Validates *RollerCoaster
+  Tycoon 2* (`g1.dat`), *RollerCoaster Tycoon Classic*, and *RollerCoaster Tycoon 1* (`csg1.dat`) directories.
 - `internal/rctcfg/`: Section-preserving INI parser and merger, template renderer, FreeDesktop deployer, longest common
   subsequence (LCS) diff, reverse sanitizer, and safe uninstaller.
 - `internal/engine/`: GitHub Releases resolver (`OpenRCT2/OpenRCT2` and `OpenRCT2/OpenRCT2-binaries`), portable
@@ -96,9 +97,9 @@ rct
   and `__WINDOW_SCALE__`) alongside path and identity tokens (`"__GAME_PATH__"`, `"__RCT1_PATH__"`, `"__SAVE_DIR__"`,
   `"__USER__"`, and `__OPENRCT2_EXEC__`).
 - **Atomic writes and idempotent backups**: All file mutations write atomically and create `.bak.<timestamp>` backups
-  (maximum 3 per file) only when file contents change.
+  retaining at most 3 per file only when file contents change.
 - **Verified downloads and jailed extraction**: Downloads enforce `MaxDownloadBytes`, reject HTTPS downgrades, and
-  verify SHA-256 digests. ZIP extractions run inside `os.OpenRoot` with entry-count and byte bounds.
+  verify SHA-256 digests, while ZIP extractions run inside `os.OpenRoot` with entry-count and byte bounds.
 - **Separation of config and state**: Human-edited `config.json` and `catalog.d/` stay in `ConfigDir`, while
   machine-generated receipts live in `StateDir`.
 

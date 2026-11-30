@@ -1,5 +1,5 @@
-// Package rctcfg renders, merges, diffs, syncs, and deploys OpenRCT2 configuration
-// templates and FreeDesktop launcher integrations.
+// Package rctcfg renders, merges, diffs, syncs, and deploys OpenRCT2
+// configuration templates and FreeDesktop launcher integrations.
 package rctcfg
 
 import (
@@ -15,7 +15,8 @@ func FormatINIString(s string) string {
 	return `"` + escaped + `"`
 }
 
-// UnquoteINIString strips surrounding quotes and unescapes OpenRCT2 INI string literals.
+// UnquoteINIString strips surrounding quotes and unescapes OpenRCT2 INI string
+// literals.
 func UnquoteINIString(raw string) string {
 	trimmed := strings.TrimSpace(raw)
 	if len(trimmed) >= 2 && trimmed[0] == '"' && trimmed[len(trimmed)-1] == '"' {
@@ -35,7 +36,8 @@ func UnquoteINIString(raw string) string {
 	return trimmed
 }
 
-// GetINIValue retrieves the raw value assigned to key inside [section] of iniText.
+// GetINIValue retrieves the raw value assigned to key inside [section] of
+// iniText.
 func GetINIValue(iniText, section, key string) (string, bool) {
 	curSection := ""
 	for line := range strings.SplitSeq(strings.ReplaceAll(iniText, "\r\n", "\n"), "\n") {
@@ -66,8 +68,9 @@ type iniUpdate struct {
 	val     string
 }
 
-// SetINIValues updates or appends raw formatted key = value entries inside [section]
-// deterministically while preserving comments, blank lines, and ordering of untouched keys.
+// SetINIValues updates or appends raw formatted key = value entries inside
+// [section] deterministically while preserving comments, blank lines, and the
+// ordering of untouched keys.
 func SetINIValues(iniText, section string, updates map[string]string) string {
 	if len(updates) == 0 {
 		return iniText

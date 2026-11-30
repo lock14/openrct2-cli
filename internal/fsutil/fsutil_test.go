@@ -257,7 +257,7 @@ func TestExtractZipBoundsAndJailing(t *testing.T) {
 		t.Fatalf("CopyFileAtomic update = (%q, %v)", bkp, err)
 	}
 
-	// Verify symlink entries are rejected by default and escape symlinks are rejected even when enabled
+	// Reject symlink entries by default and escaping bundle symlinks.
 	if runtime.GOOS != "windows" {
 		var symBuf bytes.Buffer
 		szw := zip.NewWriter(&symBuf)
@@ -311,7 +311,7 @@ func TestDownloadVerifiedContext(t *testing.T) {
 		t.Fatalf("written = %d, want %d", n, len(payload))
 	}
 
-	// Verify WriteLimitedReaderAtomic rejects oversized streams without creating destination
+	// Reject oversized streams in WriteLimitedReaderAtomic cleanly.
 	limitedDest := filepath.Join(dir, "limited.bin")
 	if _, _, err := WriteLimitedReaderAtomic(limitedDest, strings.NewReader("0123456789"), 4, 0o644); err == nil {
 		t.Fatal("expected size limit error")

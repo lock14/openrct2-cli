@@ -189,7 +189,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 		t.Fatal("expected OpenRCT2.app removed by Uninstall")
 	}
 
-	// 3. Windows portable bundle + cmd shim + headless binary resolution + Uninstall
+	// 3. Windows portable bundle, cmd shim, headless binary, and Uninstall.
 	winRoot := t.TempDir()
 	winPaths := config.ResolveFor("windows")
 	winPaths.SetConfigDir(filepath.Join(winRoot, "cfg"))
@@ -222,7 +222,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 		t.Fatal("expected openrct2.cmd shim removed by Uninstall")
 	}
 
-	// 4. Execute DryRun preview and test offline pinned fallback + Zip Slip rejection
+	// 4. Execute DryRun preview, pinned fallback, and Zip Slip checks.
 	var dryOut bytes.Buffer
 	if err := Execute(t.Context(), plan, &dryOut, &dryOut); err != nil {
 		t.Fatalf("Execute DryRun: %v", err)
@@ -255,7 +255,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 		t.Fatalf("expected pinned fallback, got (%q, %q, %q, %v)", tag, dlURL, sum, err)
 	}
 
-	// Zip-Slip path traversal must be rejected inside extractZipTreeInRoot
+	// Reject Zip-Slip path traversal inside extractZipTreeInRoot.
 	evilZip := buildZipBytes(t, map[string]string{"../escape.exe": "bad"})
 	evilPath := filepath.Join(t.TempDir(), "evil.zip")
 	_ = os.WriteFile(evilPath, evilZip, 0o644)
@@ -268,7 +268,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 		t.Fatal("expected Zip-Slip archive entry to fail validation")
 	}
 
-	// Verify SelectAsset skips .zsync / .sig signature files and matches portable binary
+	// Verify SelectAsset skips .zsync and .sig signature files.
 	dl, dig, ok := SelectAsset(catalog.PlatformRecipe{Assets: []string{`^OpenRCT2-.*\.AppImage`}}, []GitHubAsset{
 		{Name: "OpenRCT2-v0.5.7.AppImage.zsync", BrowserDownloadURL: "https://x/zsync"},
 		{Name: "OpenRCT2-v0.5.7.AppImage", BrowserDownloadURL: "https://x/bin", Digest: "sha256:abcd"},

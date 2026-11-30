@@ -10,12 +10,13 @@ Explain the limitation in the prior code and why you chose this design.
   placeholder tokens in `configs/`.
 - [ ] **Destructive safety and idempotence**: Write configuration and entity files with atomic rename and
   change-detected `.bak.<timestamp>` backups.
-- [ ] **Strict line length**: Keep Go source files and Markdown prose within the 120-character line length limit.
+- [ ] **Strict line length**: Wrap Go source files and Markdown prose at 120 columns, and wrap Go comments at 80
+  columns.
 
 ## Verification
 
-- [ ] Ran `make format-check` (`gofmt -s`).
-- [ ] Ran `make tidy-check` (`go.mod` and `go.sum`).
-- [ ] Ran `make lint` (`go vet`, `revive`, and `desktop-file-validate`).
-- [ ] Ran `make check` (race-enabled unit tests with `-shuffle=on` and path invariant audit).
+- [ ] Ran `make format-check` with `gofmt -s`.
+- [ ] Ran `make tidy-check` on `go.mod` and `go.sum`.
+- [ ] Ran `make lint` for `go vet`, `revive`, and `desktop-file-validate`.
+- [ ] Ran `make check` for race-enabled unit tests and the path invariant audit.
 - [ ] Ran `./bin/rct addons lint` and synchronized `README.md`, `docs/`, `CONTRIBUTING.md`, `AGENTS.md`, and `llms.txt`.

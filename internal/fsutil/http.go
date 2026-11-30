@@ -13,8 +13,9 @@ import (
 	"time"
 )
 
-// NewSafeHTTPClient returns a shallow copy of client (or a new client with defaultTimeout
-// when client is nil) enforcing a 10-redirect cap and rejecting HTTPS-to-HTTP downgrades.
+// NewSafeHTTPClient returns a shallow copy of client (or a new client with
+// defaultTimeout when nil) enforcing a 10-redirect cap and rejecting HTTPS
+// downgrade redirects.
 func NewSafeHTTPClient(client *http.Client, defaultTimeout time.Duration) *http.Client {
 	var safeClient http.Client
 	if client == nil {
@@ -39,10 +40,9 @@ func NewSafeHTTPClient(client *http.Client, defaultTimeout time.Duration) *http.
 	return &safeClient
 }
 
-// DownloadVerifiedContext fetches url under ctx using client (or a bounded default
-// client if nil), rejects HTTPS-to-HTTP redirect downgrades and payloads exceeding
-// MaxDownloadBytes, verifies HTTP 200 OK and optional expectedSHA256 hex digest,
-// and atomically writes the verified payload to targetPath with perm.
+// DownloadVerifiedContext fetches url under ctx using client, rejects HTTPS
+// downgrade redirects and payloads exceeding MaxDownloadBytes, verifies HTTP
+// 200 OK and optional expectedSHA256, and writes atomically to targetPath.
 func DownloadVerifiedContext(
 	ctx context.Context,
 	client *http.Client,

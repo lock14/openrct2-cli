@@ -26,7 +26,8 @@ var (
 	)
 )
 
-// IsValidID reports whether id conforms to lowercase kebab-case identifier syntax.
+// IsValidID reports whether id conforms to lowercase kebab-case identifier
+// syntax.
 func IsValidID(id string) bool {
 	return idRegex.MatchString(strings.TrimSpace(id))
 }
@@ -64,7 +65,8 @@ func ValidateChannel(ch *ChannelConfig) error {
 	return nil
 }
 
-// ValidateAddon verifies and normalizes structural, checksum, and relative-path invariants on ad.
+// ValidateAddon verifies and normalizes structural, checksum, and
+// relative-path invariants on ad.
 func ValidateAddon(ad *Addon) error {
 	if ad == nil {
 		return errors.New("nil addon entity")
@@ -129,7 +131,8 @@ func ValidateAddon(ad *Addon) error {
 	return nil
 }
 
-// DecodeEntityBytes decodes a single ChannelConfig or Addon JSON document strictly.
+// DecodeEntityBytes strictly decodes a single ChannelConfig or Addon JSON
+// document and validates its structural and path invariants.
 func DecodeEntityBytes(data []byte, srcPath string, layer Layer) (*ChannelConfig, *Addon, error) {
 	if layer == LayerCurated {
 		if match := ScanPersonalPath(string(data)); match != "" {
@@ -246,8 +249,9 @@ func LoadFromFS(fsys fs.FS, dir string, layer Layer) (*Catalog, error) {
 	return cat, nil
 }
 
-// LoadLayered loads curated entities and overlays user entities from userCatalogDir.
-// When strict is false, malformed user JSON files are quarantined into cat.Diagnostics.
+// LoadLayered loads curated entities and overlays user entities from
+// userCatalogDir. When strict is false, malformed user JSON files are
+// quarantined into cat.Diagnostics instead of aborting.
 func LoadLayered(userCatalogDir string, strict bool) (*Catalog, error) {
 	cat, err := LoadCurated()
 	if err != nil {
