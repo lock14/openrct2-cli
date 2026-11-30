@@ -54,6 +54,7 @@ reusable domain packages under `internal/`:
 | :--- | :--- |
 | `embed.go` | Single root `embed.FS` bundling `catalog/*.json`, `configs/openrct2/*`, and `configs/desktop/*` |
 | `catalog/` | Declarative JSON definitions for release channels (`channel.*.json`) and add-ons (`addon.*.json`) |
+| `docs/` | End-user workflow guide (`docs/guide.md`) and unified lookup tables (`docs/reference.md`) |
 | `configs/openrct2/` | Tokenized `config.ini` template and W, A, S, and D (WASD) `shortcuts.json` |
 | `configs/desktop/` | FreeDesktop-compliant `OpenRCT2.desktop` template and 256x256 `openrct2.png` icon |
 | `cmd/rct/` | Cobra CLI command tree (`rct`, `setup`, `engine`, `games`, `addons`, and `config`) |
@@ -65,7 +66,7 @@ reusable domain packages under `internal/`:
 | `internal/fsutil/` | Atomic file, JSON, and symlink writes, change-detected backups, jailed ZIP extraction, and SHA-256 downloads |
 | `internal/gamedata/` | Steam `libraryfolders.vdf` parser and case-insensitive RCT2, RCT Classic, and RCT1 asset validators |
 | `internal/rctcfg/` | Non-clobbering INI editor, template renderer, FreeDesktop deployer, diff, and reverse sync |
-| `internal/repolint/` | Catalog, template, documentation, and `README.md` table parity linter |
+| `internal/repolint/` | Catalog, template, documentation, and `docs/reference.md` table parity linter |
 
 ## Adding or updating curated add-ons
 
@@ -100,16 +101,16 @@ SHA-256 hex digest:
 }
 ```
 
-After adding or updating any `catalog/addon.*.json` file, rebuild and synchronize `README.md`:
+After adding or updating any `catalog/addon.*.json` file, rebuild and synchronize `docs/reference.md`:
 
 ```bash
 # 1. Rebuild the binary so embedded catalog assets include your changes
 make build
 
-# 2. Regenerate the curated add-ons table in README.md
+# 2. Regenerate the curated add-ons table in docs/reference.md
 ./bin/rct addons build
 
-# 3. Validate catalog schemas, SHA-256 digests, and README parity
+# 3. Validate catalog schemas, SHA-256 digests, and reference table parity
 ./bin/rct addons lint
 ```
 
@@ -143,7 +144,7 @@ Before opening a pull request:
 1. Run `make check` to verify formatting, `go mod tidy`, static analysis (`go vet`, `revive`, and
    `desktop-file-validate`), and race-enabled tests. Confirm the personal path audit also passes.
 2. Run `./bin/rct addons lint` after rebuilding `bin/rct` if you touched `catalog/`, `configs/`, or documentation.
-3. Update `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, and `llms.txt` in the same pull request whenever CLI surfaces or
-   package structures change.
+3. Update `README.md`, `docs/`, `CONTRIBUTING.md`, `AGENTS.md`, and `llms.txt` in the same pull request whenever CLI
+   surfaces or package structures change.
 4. Keep your pull request description structured under `## Summary` and `## Verification` matching
    `.github/PULL_REQUEST_TEMPLATE.md`.

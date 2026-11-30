@@ -394,7 +394,7 @@ func newAddonsLintCmd() *cobra.Command {
 func newAddonsBuildCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:    "build [root]",
-		Short:  "Synchronize README.md curated add-ons table from catalog/*.json",
+		Short:  "Synchronize curated add-ons table in docs/reference.md from catalog/*.json",
 		Hidden: true,
 		Args:   cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -407,11 +407,11 @@ func newAddonsBuildCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			readmePath := filepath.Join(rootDir, "README.md")
-			if err := repolint.SyncReadme(readmePath, cat); err != nil {
+			docPath := repolint.ResolveAddonsDocPath(rootDir)
+			if err := repolint.SyncReadme(docPath, cat); err != nil {
 				return err
 			}
-			fmt.Fprintf(out, "✓ Synchronized %s from curated catalog\n", readmePath)
+			fmt.Fprintf(out, "✓ Synchronized %s from curated catalog\n", docPath)
 			return nil
 		},
 	}

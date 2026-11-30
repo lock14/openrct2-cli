@@ -23,16 +23,30 @@ func TestLintCuratedCatalogAndTemplates(t *testing.T) {
 		t.Fatalf("unexpected curated catalog lint issues: %v", issues)
 	}
 
-	// Verify SyncReadme round-trip in temp file
-	tmpReadme := filepath.Join(t.TempDir(), "README.md")
+	// Verify SyncReadme round-trip and ResolveAddonsDocPath preference for docs/reference.md
+	tmpRoot := t.TempDir()
+	tmpReadme := filepath.Join(tmpRoot, "README.md")
 	sample := "# Title\n\n## Curated asset packs and plugins\n\nold\n\n## Next section\n\nbody\n"
 	if err := os.WriteFile(tmpReadme, []byte(sample), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := SyncReadme(tmpReadme, cat); err != nil {
+	if gotPath := ResolveAddonsDocPath(tmpRoot); gotPath != tmpReadme {
+		t.Fatalf("ResolveAddonsDocPath without docs/reference.md = %q, want %q", gotPath, tmpReadme)
+	}
+	tmpRef := filepath.Join(tmpRoot, "docs", "reference.md")
+	if err := os.MkdirAll(filepath.Dir(tmpRef), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tmpRef, []byte(sample), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if gotPath := ResolveAddonsDocPath(tmpRoot); gotPath != tmpRef {
+		t.Fatalf("ResolveAddonsDocPath with docs/reference.md = %q, want %q", gotPath, tmpRef)
+	}
+	if err := SyncReadme(tmpRef, cat); err != nil {
 		t.Fatalf("SyncReadme: %v", err)
 	}
-	got, _ := os.ReadFile(tmpReadme)
+	got, _ := os.ReadFile(tmpRef)
 	if !strings.Contains(string(got), "Ride Vehicle Editor") || !strings.Contains(string(got), "## Next section") {
 		t.Fatalf("unexpected SyncReadme output:\n%s", string(got))
 	}
