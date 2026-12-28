@@ -1,31 +1,36 @@
 BIN ?= bin/rct
 PREFIX ?= $(HOME)/.local/bin
+TW_LINT ?= tw-lint
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 LDFLAGS ?= -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: all build install test bench check lint format tidy clean help format-check tidy-check
+.PHONY: all build build-docs install test bench check lint docs-lint format tidy clean help format-check tidy-check
 
 all: build
 
 help:
 	@echo "openrct2-cli developer targets:"
-	@echo "  make build    - Compile bin/rct static binary"
-	@echo "  make install  - Install binary to $(PREFIX)/rct"
-	@echo "  make test     - Run full Go test suite with -race and -shuffle=on"
-	@echo "  make bench    - Run performance benchmarks with allocation tracking"
-	@echo "  make lint     - Run go vet, revive, and desktop-file-validate"
-	@echo "  make format   - Run gofmt -s to format all Go source files"
-	@echo "  make tidy     - Tidy and verify go.mod and go.sum"
-	@echo "  make check    - Run formatting, module hygiene, lint, tests, and path audit"
-	@echo "  make clean    - Remove build artifacts"
+	@echo "  make build        - Compile bin/rct static binary"
+	@echo "  make install      - Install binary to $(PREFIX)/rct"
+	@echo "  make test         - Run full Go test suite with -race and -shuffle=on"
+	@echo "  make bench        - Run performance benchmarks with allocation tracking"
+	@echo "  make lint         - Run go vet, revive, and desktop-file-validate"
+	@echo "  make docs-lint    - Run rct-dev lint and optional tw-lint docs verification"
+	@echo "  make build-docs   - Regenerate docs/reference.md add-ons table from catalog/*.json"
+	@echo "  make format       - Run gofmt -s to format all Go source files"
+	@echo "  make format-check - Verify Go source files are formatted cleanly"
+	@echo "  make tidy         - Verify module checksums and download dependencies"
+	@echo "  make tidy-check   - Verify go.mod and go.sum are tidy with zero diff"
+	@echo "  make check        - Run formatting, tidy, lint, docs-lint, tests, and path audit"
+	@echo "  make clean        - Remove build artifacts"
 	@echo ""
 	@echo "For OpenRCT2 setup and playing, use the CLI:"
-	@echo "  rct setup     - Full automated setup (RCT1 and RCT2 scan, configs, engine, asset packs, plugins)"
-	@echo "  rct           - Launch OpenRCT2 directly (or 'rct <park-or-save>')"
-	@echo "  rct addons    - Manage official audio and music packs and JavaScript plugins"
-	@echo "  rct --help    - View all available commands and flags"
+	@echo "  rct setup         - 4-step setup (discovery, configs, pinned engine, asset packs)"
+	@echo "  rct               - Launch OpenRCT2 directly (or 'rct <park-or-save>')"
+	@echo "  rct addons        - Manage official audio and music packs and JavaScript plugins"
+	@echo "  rct --help        - View all available commands and flags"
 
 build:
 	@mkdir -p bin
@@ -57,15 +62,29 @@ lint:
 		desktop-file-validate configs/desktop/OpenRCT2.desktop; \
 	fi
 
+docs-lint:
+	@echo "Running catalog and documentation lint..."
+	@go run ./cmd/rct-dev lint .
+	@if command -v $(TW_LINT) >/dev/null 2>&1; then \
+		echo "Running tw-lint..."; \
+		$(TW_LINT) docs .; \
+	else \
+		echo "Skipping tw-lint (not found on PATH; set TW_LINT=/path/to/tw-lint to enable)"; \
+	fi
+
+build-docs:
+	@echo "Synchronizing docs/reference.md add-ons table..."
+	@go run ./cmd/rct-dev build .
+
 test:
 	go test -v -race -shuffle=on ./...
 
 bench:
 	go test -run='^$$' -bench=. -benchmem ./...
 
-check: format-check tidy-check lint test
+check: format-check tidy-check lint docs-lint test
 	@echo "Auditing path invariants..."
-	@! grep -rE '/home/[a-zA-Z0-9_-]+' internal/ catalog/ configs/ cmd/
+	@! grep -rE '/home/[a-zA-Z0-9_-]+' internal/ catalog/ configs/ cmd/ skills/
 	@echo "✓ All checks, linters, and tests passed!"
 
 format-check:

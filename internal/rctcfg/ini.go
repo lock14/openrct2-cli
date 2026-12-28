@@ -140,3 +140,55 @@ func SetINIValues(iniText, section string, updates map[string]string) string {
 
 	return strings.Join(lines, "\n")
 }
+
+// INIEntry represents a key and raw formatted value pair inside an INI section.
+type INIEntry struct {
+	Key string
+	Val string
+}
+
+// ParseINISections parses iniText into an ordered slice of section names and
+// per-section entries, applying last-wins semantics for duplicate keys.
+func ParseINISections(iniText string) ([]string, map[string][]INIEntry) {
+	var order []string
+	secEntries := make(map[string][]INIEntry)
+	secIndex := make(map[string]map[string]int)
+	secCanon := make(map[string]string)
+
+	curLower := ""
+	ensureSection := func(name string) {
+		low := strings.ToLower(strings.TrimSpace(name))
+		if _, ok := secCanon[low]; !ok {
+			secCanon[low] = strings.TrimSpace(name)
+			order = append(order, secCanon[low])
+			secIndex[low] = make(map[string]int)
+		}
+		curLower = low
+	}
+
+	for line := range strings.SplitSeq(strings.ReplaceAll(iniText, "\r\n", "\n"), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, ";") || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+			ensureSection(trimmed[1 : len(trimmed)-1])
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok || curLower == "" {
+			continue
+		}
+		key := strings.TrimSpace(k)
+		val := strings.TrimSpace(v)
+		canon := secCanon[curLower]
+		lk := strings.ToLower(key)
+		if idx, exists := secIndex[curLower][lk]; exists {
+			secEntries[canon][idx] = INIEntry{Key: key, Val: val}
+		} else {
+			secIndex[curLower][lk] = len(secEntries[canon])
+			secEntries[canon] = append(secEntries[canon], INIEntry{Key: key, Val: val})
+		}
+	}
+	return order, secEntries
+}

@@ -54,7 +54,18 @@ func cloneChannel(ch ChannelConfig) *ChannelConfig {
 	out := ch
 	out.Aliases = slices.Clone(ch.Aliases)
 	if ch.Platforms != nil {
-		out.Platforms = maps.Clone(ch.Platforms)
+		out.Platforms = make(map[string]PlatformRecipe, len(ch.Platforms))
+		for k, recipe := range ch.Platforms {
+			copied := PlatformRecipe{
+				Assets:      slices.Clone(recipe.Assets),
+				Unsupported: recipe.Unsupported,
+			}
+			if recipe.Pinned != nil {
+				p := *recipe.Pinned
+				copied.Pinned = &p
+			}
+			out.Platforms[k] = copied
+		}
 	}
 	return &out
 }
@@ -150,8 +161,43 @@ func (c *Catalog) FindAddon(query string) *Addon {
 	return nil
 }
 
+// FindAddonExact resolves an Addon strictly by exact case-insensitive ID,
+// DisplayName, or target filename/stem without alias, punctuation-stripped, or
+// acronym matching. Use this for mutating and destructive commands.
+func (c *Catalog) FindAddonExact(query string) *Addon {
+	if c == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(query)
+	if trimmed == "" {
+		return nil
+	}
+
+	for i := range c.Addons {
+		if strings.EqualFold(c.Addons[i].ID, trimmed) {
+			return cloneAddon(c.Addons[i])
+		}
+	}
+	for i := range c.Addons {
+		if strings.EqualFold(c.Addons[i].DisplayName, trimmed) {
+			return cloneAddon(c.Addons[i])
+		}
+	}
+	for i := range c.Addons {
+		for _, target := range c.Addons[i].Targets {
+			base := path.Base(target)
+			stem := strings.TrimSuffix(base, path.Ext(base))
+			if strings.EqualFold(base, trimmed) || strings.EqualFold(stem, trimmed) {
+				return cloneAddon(c.Addons[i])
+			}
+		}
+	}
+	return nil
+}
+
 // SaveUserAddon validates and persists a custom user Addon to
-// <catalogDir>/addon.<id>.json.
+// <catalogDir>/addon.<id>.json, refusing to shadow any curated addon ID or
+// alias.
 func SaveUserAddon(catalogDir string, addon Addon) (string, error) {
 	if strings.TrimSpace(catalogDir) == "" {
 		return "", errors.New("empty user catalog directory")
@@ -161,6 +207,27 @@ func SaveUserAddon(catalogDir string, addon Addon) (string, error) {
 	addon.ID = strings.ToLower(strings.TrimSpace(addon.ID))
 	if err := ValidateAddon(&addon); err != nil {
 		return "", err
+	}
+
+	curated, err := LoadCurated()
+	if err != nil {
+		return "", err
+	}
+	curatedKeys := make(map[string]string, len(curated.Addons))
+	for _, ad := range curated.Addons {
+		curatedKeys[strings.ToLower(ad.ID)] = ad.ID
+		for _, alias := range ad.Aliases {
+			curatedKeys[strings.ToLower(strings.TrimSpace(alias))] = ad.ID
+		}
+	}
+	if owner, collides := curatedKeys[addon.ID]; collides {
+		return "", fmt.Errorf("custom addon %q cannot shadow curated addon %q", addon.ID, owner)
+	}
+	if owner, aliasCollides := findAliasCollision(addon.Aliases, curatedKeys); aliasCollides != "" {
+		return "", fmt.Errorf(
+			"custom addon %q alias %q cannot shadow curated addon %q",
+			addon.ID, aliasCollides, owner,
+		)
 	}
 
 	destPath, err := fsutil.SafeJoin(catalogDir, fmt.Sprintf("addon.%s.json", addon.ID))

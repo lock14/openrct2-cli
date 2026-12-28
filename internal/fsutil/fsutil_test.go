@@ -320,3 +320,38 @@ func TestDownloadVerifiedContext(t *testing.T) {
 		t.Fatal("oversized write should not create target")
 	}
 }
+
+func TestValidateDownloadURLAndRedirectDowngrade(t *testing.T) {
+	t.Parallel()
+	validURLs := []string{
+		"https://github.com/OpenRCT2/OpenRCT2/releases/download/v0.5.7/app.AppImage",
+		"http://127.0.0.1:8080/file.js",
+		"http://localhost:9000/file.zip",
+		"http://[::1]:8080/file.zip",
+	}
+	for _, u := range validURLs {
+		if err := ValidateDownloadURL(u); err != nil {
+			t.Errorf("ValidateDownloadURL(%q) unexpected error: %v", u, err)
+		}
+	}
+
+	invalidURLs := []string{
+		"",
+		"http://example.com/file.js",
+		"ftp://example.com/file.js",
+		"file:///etc/passwd",
+		"https:///missing-host",
+	}
+	for _, u := range invalidURLs {
+		if err := ValidateDownloadURL(u); err == nil {
+			t.Errorf("ValidateDownloadURL(%q) expected error, got nil", u)
+		}
+	}
+
+	safe := NewSafeHTTPClient(nil, 0)
+	prevReq, _ := http.NewRequest(http.MethodGet, "https://example.com/a", nil)
+	nextReq, _ := http.NewRequest(http.MethodGet, "http://example.com/b", nil)
+	if err := safe.CheckRedirect(nextReq, []*http.Request{prevReq}); err == nil {
+		t.Fatal("expected HTTPS-to-HTTP redirect downgrade to be rejected")
+	}
+}

@@ -76,7 +76,7 @@ func ValidateAddon(ad *Addon) error {
 	}
 	if ad.AddonType != AddonTypeAssetPack && ad.AddonType != AddonTypePlugin {
 		return fmt.Errorf(
-			"invalid addon_type %q (expected %q or %q)",
+			"invalid addon-type %q (expected %q or %q)",
 			ad.AddonType, AddonTypePlugin, AddonTypeAssetPack,
 		)
 	}
@@ -90,8 +90,8 @@ func ValidateAddon(ad *Addon) error {
 	if url == "" {
 		return errors.New("source.url is required")
 	}
-	if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://") {
-		return fmt.Errorf("source URL %q must use https:// or http://", ad.Source.URL)
+	if err := fsutil.ValidateDownloadURL(url); err != nil {
+		return fmt.Errorf("invalid source.url: %w", err)
 	}
 	ad.Source.URL = url
 
@@ -104,7 +104,7 @@ func ValidateAddon(ad *Addon) error {
 	if ad.Source.Mode == InstallModeFile {
 		cleanRel, relErr := fsutil.CleanRel(ad.Source.TargetPath)
 		if relErr != nil {
-			return fmt.Errorf("invalid target_path: %w", relErr)
+			return fmt.Errorf("invalid target-path: %w", relErr)
 		}
 		ad.Source.TargetPath = cleanRel
 		if len(ad.Targets) == 0 {
@@ -113,7 +113,7 @@ func ValidateAddon(ad *Addon) error {
 	} else if trimmedDir := strings.TrimSpace(ad.Source.TargetDir); trimmedDir != "" && trimmedDir != "." {
 		cleanDir, dirErr := fsutil.CleanRel(trimmedDir)
 		if dirErr != nil {
-			return fmt.Errorf("invalid target_dir: %w", dirErr)
+			return fmt.Errorf("invalid target-dir: %w", dirErr)
 		}
 		ad.Source.TargetDir = cleanDir
 	}
@@ -141,14 +141,14 @@ func DecodeEntityBytes(data []byte, srcPath string, layer Layer) (*ChannelConfig
 	}
 
 	var env struct {
-		SchemaVersion int    `json:"schema_version"`
+		SchemaVersion int    `json:"schema-version"`
 		Kind          string `json:"kind"`
 	}
 	if err := json.Unmarshal(fsutil.StripUTF8BOM(data), &env); err != nil {
 		return nil, nil, fmt.Errorf("invalid JSON: %w", err)
 	}
 	if env.SchemaVersion != SchemaVersion {
-		return nil, nil, fmt.Errorf("unsupported schema_version %d (expected %d)", env.SchemaVersion, SchemaVersion)
+		return nil, nil, fmt.Errorf("unsupported schema-version %d (expected %d)", env.SchemaVersion, SchemaVersion)
 	}
 
 	switch env.Kind {
@@ -270,46 +270,112 @@ func LoadLayered(userCatalogDir string, strict bool) (*Catalog, error) {
 	}
 
 	addonIdx := make(map[string]int, len(cat.Addons))
+	curatedChannelKeys := make(map[string]string, len(cat.Channels))
+	for id, ch := range cat.Channels {
+		curatedChannelKeys[strings.ToLower(id)] = id
+		for _, alias := range ch.Aliases {
+			curatedChannelKeys[strings.ToLower(strings.TrimSpace(alias))] = id
+		}
+	}
+	curatedAddonKeys := make(map[string]string, len(cat.Addons))
 	for i, ad := range cat.Addons {
 		addonIdx[ad.ID] = i
+		curatedAddonKeys[strings.ToLower(ad.ID)] = ad.ID
+		for _, alias := range ad.Aliases {
+			curatedAddonKeys[strings.ToLower(strings.TrimSpace(alias))] = ad.ID
+		}
+	}
+
+	quarantine := func(fullPath, msg string) error {
+		if strict {
+			return fmt.Errorf("%s: %s", fullPath, msg)
+		}
+		cat.Diagnostics = append(cat.Diagnostics, Diagnostic{
+			Path:    fullPath,
+			Message: fmt.Sprintf("quarantined invalid user entity (%s)", msg),
+		})
+		return nil
 	}
 
 	for _, name := range sortedJSONEntryNames(entries) {
 		fullPath := filepath.Join(userCatalogDir, name)
 		data, readErr := os.ReadFile(fullPath)
 		if readErr != nil {
-			if strict {
-				return nil, readErr
+			if err := quarantine(fullPath, readErr.Error()); err != nil {
+				return nil, err
 			}
-			cat.Diagnostics = append(cat.Diagnostics, Diagnostic{Path: fullPath, Message: readErr.Error()})
 			continue
 		}
 		ch, ad, decErr := DecodeEntityBytes(data, fullPath, LayerUser)
 		if decErr != nil {
-			if strict {
-				return nil, fmt.Errorf("%s: %w", fullPath, decErr)
+			if err := quarantine(fullPath, decErr.Error()); err != nil {
+				return nil, err
 			}
-			cat.Diagnostics = append(cat.Diagnostics, Diagnostic{
-				Path:    fullPath,
-				Message: fmt.Sprintf("quarantined invalid user entity (%v)", decErr),
-			})
 			continue
 		}
 		if ch != nil {
-			cat.Channels[ch.ID] = *ch
+			if owner, collides := curatedChannelKeys[strings.ToLower(ch.ID)]; collides {
+				msg := fmt.Sprintf("user channel %q cannot shadow curated channel %q", ch.ID, owner)
+				if err := quarantine(fullPath, msg); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if owner, aliasCollides := findAliasCollision(ch.Aliases, curatedChannelKeys); aliasCollides != "" {
+				msg := fmt.Sprintf(
+					"user channel %q alias %q cannot shadow curated channel %q",
+					ch.ID, aliasCollides, owner,
+				)
+				if err := quarantine(fullPath, msg); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			cat.Channels[ch.ID] = *cloneChannel(*ch)
 		}
 		if ad != nil {
+			if owner, collides := curatedAddonKeys[strings.ToLower(ad.ID)]; collides {
+				msg := fmt.Sprintf("user addon %q cannot shadow curated addon %q", ad.ID, owner)
+				if err := quarantine(fullPath, msg); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if owner, aliasCollides := findAliasCollision(ad.Aliases, curatedAddonKeys); aliasCollides != "" {
+				msg := fmt.Sprintf(
+					"user addon %q alias %q cannot shadow curated addon %q",
+					ad.ID, aliasCollides, owner,
+				)
+				if err := quarantine(fullPath, msg); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			cloned := *cloneAddon(*ad)
 			if idx, exists := addonIdx[ad.ID]; exists {
-				cat.Addons[idx] = *ad
+				cat.Addons[idx] = cloned
 			} else {
 				addonIdx[ad.ID] = len(cat.Addons)
-				cat.Addons = append(cat.Addons, *ad)
+				cat.Addons = append(cat.Addons, cloned)
 			}
 		}
 	}
 
 	sortAddons(cat.Addons)
 	return cat, nil
+}
+
+func findAliasCollision(aliases []string, curatedKeys map[string]string) (owner, alias string) {
+	for _, a := range aliases {
+		trimmed := strings.TrimSpace(a)
+		if trimmed == "" {
+			continue
+		}
+		if existing, ok := curatedKeys[strings.ToLower(trimmed)]; ok {
+			return existing, trimmed
+		}
+	}
+	return "", ""
 }
 
 func sortAddons(addons []Addon) {

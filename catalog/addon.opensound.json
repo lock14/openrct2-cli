@@ -1,9 +1,9 @@
 {
-  "schema_version": 1,
+  "schema-version": 1,
   "kind": "addon",
   "id": "opensound",
-  "display_name": "OpenSoundEffects",
-  "addon_type": "assetpack",
+  "display-name": "OpenSoundEffects",
+  "addon-type": "assetpack",
   "category": "Audio and music",
   "author": "OpenRCT2 Team",
   "version": "v1.0.6",
@@ -19,7 +19,7 @@
     "url": "https://github.com/OpenRCT2/OpenSoundEffects/releases/download/v1.0.6/opensound.zip",
     "sha256": "06b90f3e19c216752df441d551b26a9e3e1ba7755bdd2102504b73bf993608be",
     "mode": "zip",
-    "target_dir": "."
+    "target-dir": "."
   },
   "targets": [
     "assetpack/openrct2.sound.parkap",

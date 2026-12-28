@@ -1,0 +1,73 @@
+name: Bug report
+description: Report a bug, launch failure, download issue, or unexpected behavior in openrct2-cli
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      description: Subsystem experiencing the issue.
+      options:
+        - "CLI: rct [file|uri] (direct launcher)"
+        - "CLI: rct setup"
+        - "CLI: rct engine (channels, install, update)"
+        - "CLI: rct games (RCT1 and RCT2 discovery)"
+        - "CLI: rct addons (asset packs and plugins)"
+        - "CLI: rct config (settings, templates, and overlays)"
+        - "CLI: rct skill"
+        - "Catalog: channels and add-ons (catalog/ and catalog.d/)"
+        - "Other"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and architecture
+      description: >-
+        Operating system and CPU architecture (such as Ubuntu 24.04 amd64, macOS Sequoia arm64, or Windows 11 x64).
+      placeholder: Linux x86_64
+    validations:
+      required: true
+
+  - type: input
+    id: rct-version
+    attributes:
+      label: openrct2-cli version
+      description: Output of `rct --version` or commit SHA.
+      placeholder: v0.1.0
+    validations:
+      required: false
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Numbered commands or steps executed to reproduce the issue.
+      placeholder: |
+        1. Run `rct setup`
+        2. Run `rct --dry-run`
+        3. Observe error output
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Deterministic behavior expected from the command.
+      placeholder: Describe what should happen...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and terminal output
+      description: Exact terminal output, error messages, or logs.
+      render: shell
+      placeholder: |
+        Paste terminal output or error logs here...
+    validations:
+      required: true

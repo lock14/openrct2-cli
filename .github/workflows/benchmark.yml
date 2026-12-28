@@ -22,7 +22,7 @@ jobs:
       empty: ${{ steps.set-matrix.outputs.empty }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -42,6 +42,8 @@ jobs:
           if [ -z "$GO_FILES" ]; then
             echo "packages=[]" >> $GITHUB_OUTPUT
             echo "empty=true" >> $GITHUB_OUTPUT
+            echo "## Benchmark regression check" >> $GITHUB_STEP_SUMMARY
+            echo "No Go files changed. Benchmarks skipped." >> $GITHUB_STEP_SUMMARY
             exit 0
           fi
 
@@ -58,10 +60,15 @@ jobs:
           if [ ${#PKGS[@]} -eq 0 ]; then
             echo "packages=[]" >> $GITHUB_OUTPUT
             echo "empty=true" >> $GITHUB_OUTPUT
+            echo "## Benchmark regression check" >> $GITHUB_STEP_SUMMARY
+            echo "No existing package changes detected. Benchmarks skipped." >> $GITHUB_STEP_SUMMARY
           else
             JSON=$(printf "%s\n" "${PKGS[@]}" | jq -R . | jq -s -c .)
             echo "packages=$JSON" >> $GITHUB_OUTPUT
             echo "empty=false" >> $GITHUB_OUTPUT
+            echo "## Benchmark regression check plan" >> $GITHUB_STEP_SUMMARY
+            echo "**Base ref**: \`$BASE\`" >> $GITHUB_STEP_SUMMARY
+            echo "**Packages to benchmark in parallel**: \`${PKGS[*]}\`" >> $GITHUB_STEP_SUMMARY
           fi
 
   benchmark:
@@ -75,12 +82,12 @@ jobs:
         pkg: ${{ fromJson(needs.detect-packages.outputs.packages) }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
 
@@ -89,7 +96,7 @@ jobs:
           go install golang.org/x/perf/cmd/benchstat@latest
           go install filippo.io/mostly-harmless/benchdiff@latest
 
-      - name: Run benchdiff
+      - name: Run benchdiff (Performance Regression Check)
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
@@ -100,4 +107,27 @@ jobs:
           else
             BASE="HEAD~1"
           fi
-          benchdiff -base-ref "$BASE" -- -run '^$' -bench . -benchmem -count=6 -benchtime=500ms -timeout=15m "$TARGET_PKG"
+
+          set +e
+          OUTPUT=$(benchdiff -base-ref "$BASE" -- -run '^$' -bench . -benchmem -count=6 -benchtime=500ms -timeout=15m "$TARGET_PKG" 2>&1)
+          EXIT_CODE=$?
+          set -e
+
+          echo "$OUTPUT"
+
+          {
+            echo "## Benchmark regression check: \`$TARGET_PKG\`"
+            echo ""
+            echo "**Base ref**: \`$BASE\`"
+            echo "**Tested package**: \`$TARGET_PKG\`"
+            echo ""
+            echo "<details open><summary><b>Benchmark diff report</b></summary>"
+            echo ""
+            echo '```'
+            echo "$OUTPUT"
+            echo '```'
+            echo ""
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit $EXIT_CODE

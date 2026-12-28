@@ -4,14 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"path"
-	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/lock14/openrct2-cli/internal/catalog"
 	"github.com/lock14/openrct2-cli/internal/content"
-	"github.com/lock14/openrct2-cli/internal/repolint"
 )
 
 func newAddonsCmd() *cobra.Command {
@@ -21,7 +19,7 @@ func newAddonsCmd() *cobra.Command {
 		Short:   "Manage OpenRCT2 asset packs and JavaScript plugins",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runAddonsList(cmd, "")
+			return runAddonsList(cmd, "", false)
 		},
 	}
 
@@ -32,7 +30,6 @@ func newAddonsCmd() *cobra.Command {
 		newAddonsRemoveCmd(),
 		newAddonsAddCmd(),
 		newAddonsLintCmd(),
-		newAddonsBuildCmd(),
 	)
 	return addonsCmd
 }
@@ -61,22 +58,38 @@ func filterCatalogAddons(addons []catalog.Addon, filterType string) []catalog.Ad
 	return filtered
 }
 
+type addonListItemJSON struct {
+	ID          string   `json:"id"`
+	DisplayName string   `json:"display-name"`
+	AddonType   string   `json:"addon-type"`
+	Category    string   `json:"category,omitempty"`
+	Author      string   `json:"author,omitempty"`
+	Version     string   `json:"version,omitempty"`
+	Layer       string   `json:"layer"`
+	Installed   bool     `json:"installed"`
+	Targets     []string `json:"targets"`
+}
+
 func newAddonsListCmd() *cobra.Command {
-	var filterType string
+	var (
+		filterType string
+		asJSON     bool
+	)
 	listCmd := &cobra.Command{
 		Use:   "list",
 		Short: "List curated and custom OpenRCT2 asset packs and JavaScript plugins with readiness status",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runAddonsList(cmd, filterType)
+			return runAddonsList(cmd, filterType, asJSON)
 		},
 	}
 	listCmd.Flags().StringVar(&filterType, "type", "", "Filter by type (plugin or assetpack)")
+	listCmd.Flags().BoolVar(&asJSON, "json", false, "Output add-on list as JSON")
 	registerAddonTypeFlagCompletion(listCmd, "type")
 	return listCmd
 }
 
-func runAddonsList(cmd *cobra.Command, filterType string) error {
+func runAddonsList(cmd *cobra.Command, filterType string, asJSON bool) error {
 	ft, err := normalizeAddonTypeFilter(filterType)
 	if err != nil {
 		return err
@@ -88,7 +101,26 @@ func runAddonsList(cmd *cobra.Command, filterType string) error {
 		return err
 	}
 
-	for _, ad := range filterCatalogAddons(cat.Addons, ft) {
+	filtered := filterCatalogAddons(cat.Addons, ft)
+	if asJSON {
+		items := make([]addonListItemJSON, 0, len(filtered))
+		for _, ad := range filtered {
+			items = append(items, addonListItemJSON{
+				ID:          ad.ID,
+				DisplayName: ad.EffectiveDisplayName(),
+				AddonType:   ad.AddonType,
+				Category:    ad.Category,
+				Author:      ad.Author,
+				Version:     ad.Version,
+				Layer:       string(ad.Layer),
+				Installed:   content.IsInstalled(paths.OpenRCT2Dir, ad),
+				Targets:     ad.Targets,
+			})
+		}
+		return writeJSON(out, items)
+	}
+
+	for _, ad := range filtered {
 		badge := "[✗ Missing]  "
 		if content.IsInstalled(paths.OpenRCT2Dir, ad) {
 			badge = "[✓ Installed]"
@@ -106,11 +138,32 @@ func runAddonsList(cmd *cobra.Command, filterType string) error {
 	return nil
 }
 
+type addonShowJSON struct {
+	ID          string   `json:"id"`
+	DisplayName string   `json:"display-name"`
+	AddonType   string   `json:"addon-type"`
+	Category    string   `json:"category,omitempty"`
+	Author      string   `json:"author,omitempty"`
+	Version     string   `json:"version,omitempty"`
+	Layer       string   `json:"layer"`
+	Installed   bool     `json:"installed"`
+	Description string   `json:"description,omitempty"`
+	Homepage    string   `json:"homepage,omitempty"`
+	SourceURL   string   `json:"source-url"`
+	SHA256      string   `json:"sha256,omitempty"`
+	InstallMode string   `json:"install-mode"`
+	Targets     []string `json:"targets"`
+}
+
 func newAddonsShowCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:               "show <id>",
-		Short:             "Display metadata, source URL, SHA-256 checksum, and target files for an add-on",
-		Args:              cobra.ExactArgs(1),
+	var asJSON bool
+	showCmd := &cobra.Command{
+		Use:   "show <id>",
+		Short: "Display metadata, source URL, SHA-256 checksum, and target files for an add-on",
+		Args: exactArgsWithHint(
+			1,
+			"specify an add-on ID or alias (such as 'rct addons show rve'); run 'rct addons list' to browse",
+		),
 		ValidArgsFunction: completeAddonIDs(false),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmdOut(cmd)
@@ -124,8 +177,28 @@ func newAddonsShowCmd() *cobra.Command {
 				return fmt.Errorf("add-on %q not found (run 'rct addons list' to view available add-ons)", args[0])
 			}
 
+			installed := content.IsInstalled(paths.OpenRCT2Dir, *ad)
+			if asJSON {
+				return writeJSON(out, addonShowJSON{
+					ID:          ad.ID,
+					DisplayName: ad.EffectiveDisplayName(),
+					AddonType:   ad.AddonType,
+					Category:    ad.Category,
+					Author:      ad.Author,
+					Version:     ad.Version,
+					Layer:       string(ad.Layer),
+					Installed:   installed,
+					Description: ad.Description,
+					Homepage:    ad.Homepage,
+					SourceURL:   ad.Source.URL,
+					SHA256:      ad.Source.SHA256,
+					InstallMode: ad.Source.Mode,
+					Targets:     ad.Targets,
+				})
+			}
+
 			status := "Missing"
-			if content.IsInstalled(paths.OpenRCT2Dir, *ad) {
+			if installed {
 				status = "Installed"
 			}
 			fmt.Fprintf(out, "ID:           %s\n", ad.ID)
@@ -157,6 +230,8 @@ func newAddonsShowCmd() *cobra.Command {
 			return nil
 		},
 	}
+	showCmd.Flags().BoolVar(&asJSON, "json", false, "Output add-on metadata as JSON")
+	return showCmd
 }
 
 func newAddonsInstallCmd() *cobra.Command {
@@ -165,10 +240,14 @@ func newAddonsInstallCmd() *cobra.Command {
 		filterType string
 	)
 	installCmd := &cobra.Command{
-		Use:               "install [id|all]",
-		Aliases:           []string{"fetch"},
-		Short:             "Download, verify, and install one or all OpenRCT2 asset packs and JavaScript plugins",
-		Args:              cobra.MaximumNArgs(1),
+		Use:     "install <id[,id...]|all>",
+		Aliases: []string{"fetch"},
+		Short:   "Download, verify, and install one, several comma-separated, or all add-ons",
+		Args: exactArgsWithHint(
+			1,
+			"specify an add-on ID, comma-separated IDs, or 'all' "+
+				"(such as 'rct addons install benchwarmer' or 'rct addons install all')",
+		),
 		ValidArgsFunction: completeAddonIDs(true),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ft, err := normalizeAddonTypeFilter(filterType)
@@ -183,15 +262,30 @@ func newAddonsInstallCmd() *cobra.Command {
 			}
 
 			ins := content.NewInstaller(paths, force, out)
-			if len(args) == 0 || strings.EqualFold(args[0], "all") {
+			if strings.EqualFold(strings.TrimSpace(args[0]), "all") {
 				return ins.InstallAll(cmd.Context(), filterCatalogAddons(cat.Addons, ft))
 			}
 
-			ad := cat.FindAddon(args[0])
-			if ad == nil {
-				return fmt.Errorf("add-on %q not found (run 'rct addons list' to view available add-ons)", args[0])
+			var targets []catalog.Addon
+			seen := make(map[string]bool)
+			for rawTok := range strings.SplitSeq(args[0], ",") {
+				tok := strings.TrimSpace(rawTok)
+				if tok == "" {
+					continue
+				}
+				ad := cat.FindAddon(tok)
+				if ad == nil {
+					return fmt.Errorf("add-on %q not found (run 'rct addons list' to view available add-ons)", tok)
+				}
+				if ft != "" && ad.AddonType != ft {
+					continue
+				}
+				if !seen[ad.ID] {
+					seen[ad.ID] = true
+					targets = append(targets, *ad)
+				}
 			}
-			return ins.InstallAddon(cmd.Context(), *ad)
+			return ins.InstallAll(cmd.Context(), targets)
 		},
 	}
 	installCmd.Flags().BoolVar(&force, "force", false, "Re-download and overwrite existing add-on files")
@@ -203,10 +297,14 @@ func newAddonsInstallCmd() *cobra.Command {
 func newAddonsRemoveCmd() *cobra.Command {
 	var purgeCatalog bool
 	rmCmd := &cobra.Command{
-		Use:               "remove <id>",
-		Aliases:           []string{"uninstall", "rm"},
-		Short:             "Remove an installed add-on from OpenRCT2 (and optionally delete custom catalog entry)",
-		Args:              cobra.ExactArgs(1),
+		Use:     "remove <id>",
+		Aliases: []string{"uninstall", "rm"},
+		Short:   "Remove an installed add-on from OpenRCT2 (exact ID, name, or filename stem)",
+		Args: exactArgsWithHint(
+			1,
+			"specify an exact add-on ID, display name, or filename stem "+
+				"(run 'rct addons list' to view IDs)",
+		),
 		ValidArgsFunction: completeAddonIDs(false),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmdOut(cmd)
@@ -215,9 +313,12 @@ func newAddonsRemoveCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ad := cat.FindAddon(args[0])
+			ad := cat.FindAddonExact(args[0])
 			if ad == nil {
-				return fmt.Errorf("add-on %q not found", args[0])
+				return fmt.Errorf(
+					"add-on %q not found (remove requires an exact ID, name, or filename stem; run 'rct addons list')",
+					args[0],
+				)
 			}
 
 			removedFiles, err := content.UninstallAddon(paths, *ad, out)
@@ -227,12 +328,16 @@ func newAddonsRemoveCmd() *cobra.Command {
 
 			removedCatalog := false
 			if ad.Layer == catalog.LayerUser || purgeCatalog {
-				removedCatalog, err = catalog.RemoveUserAddon(paths.CatalogDir, ad.ID)
-				if err != nil {
-					return err
-				}
-				if removedCatalog {
-					fmt.Fprintf(out, "✓ Removed custom catalog entry for %s\n", ad.ID)
+				if ad.Layer == catalog.LayerCurated {
+					fmt.Fprintf(out, "Curated catalog entry for %s is protected and was not deleted\n", ad.ID)
+				} else {
+					removedCatalog, err = catalog.RemoveUserAddon(paths.CatalogDir, ad.ID)
+					if err != nil {
+						return err
+					}
+					if removedCatalog {
+						fmt.Fprintf(out, "✓ Removed custom catalog entry for %s\n", ad.ID)
+					}
 				}
 			}
 
@@ -262,7 +367,10 @@ func newAddonsAddCmd() *cobra.Command {
 	addCmd := &cobra.Command{
 		Use:   "add <id> [flags]",
 		Short: "Register a custom plugin or asset pack in <ConfigDir>/catalog.d/addon.<id>.json",
-		Args:  cobra.ExactArgs(1),
+		Args: exactArgsWithHint(
+			1,
+			"specify a kebab-case ID for the custom add-on (such as 'rct addons add my-mod --url <url>')",
+		),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmdOut(cmd)
 			errOut := cmdErr(cmd)
@@ -354,10 +462,10 @@ func newAddonsAddCmd() *cobra.Command {
 
 func newAddonsLintCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "lint [root]",
-		Short: "Validate repository catalog entities, templates, docs, and user catalog.d schemas",
-		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Use:   "lint",
+		Short: "Validate custom catalog entities in <ConfigDir>/catalog.d/",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			out := cmdOut(cmd)
 			errOut := cmdErr(cmd)
 			paths, _ := loadPathsAndConfig(errOut)
@@ -366,52 +474,7 @@ func newAddonsLintCmd() *cobra.Command {
 				return fmt.Errorf("user catalog validation failed: %w", err)
 			}
 
-			rootDir := "."
-			if len(args) == 1 {
-				rootDir = args[0]
-			}
-			absRoot, err := filepath.Abs(rootDir)
-			if err != nil {
-				return fmt.Errorf("resolving repository root %q: %w", rootDir, err)
-			}
-			issues := repolint.LintRepo(absRoot)
-			if len(issues) > 0 {
-				for _, iss := range issues {
-					fmt.Fprintf(errOut, "lint error: %s\n", iss.String())
-				}
-				if len(issues) == 1 {
-					return errors.New("found 1 repository lint issue")
-				}
-				return fmt.Errorf("found %d repository lint issues", len(issues))
-			}
-
-			fmt.Fprintln(out, "✓ All catalog entities, templates, and documentation passed validation!")
-			return nil
-		},
-	}
-}
-
-func newAddonsBuildCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:    "build [root]",
-		Short:  "Synchronize curated add-ons table in docs/reference.md from catalog/*.json",
-		Hidden: true,
-		Args:   cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			out := cmdOut(cmd)
-			rootDir := "."
-			if len(args) == 1 {
-				rootDir = args[0]
-			}
-			cat, err := catalog.LoadCurated()
-			if err != nil {
-				return err
-			}
-			docPath := repolint.ResolveAddonsDocPath(rootDir)
-			if err := repolint.SyncReadme(docPath, cat); err != nil {
-				return err
-			}
-			fmt.Fprintf(out, "✓ Synchronized %s from curated catalog\n", docPath)
+			fmt.Fprintf(out, "✓ User catalog (%s) passed validation!\n", paths.CatalogDir)
 			return nil
 		},
 	}

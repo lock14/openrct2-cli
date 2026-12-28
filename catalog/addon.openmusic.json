@@ -1,9 +1,9 @@
 {
-  "schema_version": 1,
+  "schema-version": 1,
   "kind": "addon",
   "id": "openmusic",
-  "display_name": "OpenMusic",
-  "addon_type": "assetpack",
+  "display-name": "OpenMusic",
+  "addon-type": "assetpack",
   "category": "Audio and music",
   "author": "OpenRCT2 Team",
   "version": "v1.6.1",
@@ -18,7 +18,7 @@
     "url": "https://github.com/OpenRCT2/OpenMusic/releases/download/v1.6.1/openmusic.zip",
     "sha256": "994b350d3b180ee1cb9619fe27f7ebae3a1a5232840c4bd47a89f33fa89de1a1",
     "mode": "zip",
-    "target_dir": "."
+    "target-dir": "."
   },
   "targets": [
     "assetpack/openrct2.music.alternative.parkap",

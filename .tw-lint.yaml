@@ -1,11 +1,15 @@
 # Domain proper nouns added to TechnicalWriting.Headings sentence-case exceptions
 vocab:
+  - FreeDesktop
+  - Go
+  - GoReleaser
   - openrct2-cli
   - OpenRCT2
   - OpenMusic
   - OpenSoundEffects
   - RCT1
   - RCT2
+  - Steam
   - WASD
 
 markdownlint:

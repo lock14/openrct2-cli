@@ -3,6 +3,7 @@ package gamedata
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -75,44 +76,141 @@ func TestValidateAndDiscoverSteamAndGOG(t *testing.T) {
 		t.Fatalf("RCT1Path = %q, want %q", res.RCT1Path, rct1Dir)
 	}
 
-	// Verify Classic fallback when standard RCT2 is absent
+	// Verify Classic fallback when standard RCT2 is absent.
 	resClassic := Discover([]string{classicDir})
 	if resClassic.RCT2Path != classicDir || resClassic.RCT2Edition != "RollerCoaster Tycoon Classic" {
 		t.Fatalf("Classic fallback = %+v", resClassic)
 	}
 
-	// Verify ParseLibraryFolders and SearchRootsForOS across platforms.
+	// Verify ParseLibraryFolders and VDF confinement to steamapps/common.
 	secondaryLib := filepath.Join(tmp, "SecondarySteamLib")
-	if err := os.MkdirAll(secondaryLib, 0o755); err != nil {
+	secCommon := filepath.Join(secondaryLib, "steamapps", "common")
+	untrustedLib := filepath.Join(tmp, "UntrustedNoSteamapps")
+	if err := os.MkdirAll(secCommon, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(untrustedLib, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	vdfFile := filepath.Join(steamRoot, "steamapps", "libraryfolders.vdf")
-	vdfBody := "\"libraryfolders\"\n{\n  \"0\" { \"path\" \"" +
-		strings.ReplaceAll(secondaryLib, `\`, `\\`) + "\" }\n}\n"
+	vdfBody := "\"libraryfolders\"\n{\n" +
+		"  \"0\"\n  {\n    \"path\" \"" + strings.ReplaceAll(secondaryLib, `\`, `\\`) + "\"\n  }\n" +
+		"  \"1\"\n  {\n    \"path\" \"" + strings.ReplaceAll(untrustedLib, `\`, `\\`) + "\"\n  }\n" +
+		"}\n"
 	if err := os.WriteFile(vdfFile, []byte(vdfBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	libs := ParseLibraryFolders(vdfFile)
-	if len(libs) != 1 || libs[0] != filepath.Clean(secondaryLib) {
-		t.Fatalf("ParseLibraryFolders = %v, want [%s]", libs, secondaryLib)
+	if len(libs) != 2 {
+		t.Fatalf("ParseLibraryFolders = %v, want 2 dirs", libs)
+	}
+
+	expanded := ExpandSearchRoots([]string{steamRoot})
+	foundSecCommon := false
+	for _, r := range expanded {
+		if r == filepath.Clean(untrustedLib) {
+			t.Fatalf("untrusted VDF root without steamapps/common must be ignored: %v", expanded)
+		}
+		if r == filepath.Clean(secCommon) {
+			foundSecCommon = true
+		}
+	}
+	if !foundSecCommon {
+		t.Fatalf("expected secondary steamapps/common in ExpandSearchRoots: %v", expanded)
 	}
 
 	for _, goos := range []string{"linux", "darwin", "windows"} {
 		roots := SearchRootsForOS(goos, tmp, steamRoot)
 		if len(roots) < 2 {
-			t.Fatalf("SearchRootsForOS(%s) = %v, expected steamRoot + secondaryLib", goos, roots)
+			t.Fatalf("SearchRootsForOS(%s) = %v, expected steam common dirs", goos, roots)
 		}
 	}
 }
 
-func BenchmarkParseVDFPaths(b *testing.B) {
-	sample := `"libraryfolders"
-{
-	"0" { "path" "/var/games/Steam" }
-	"1" { "path" "/mnt/games/SteamLibrary" }
-}`
-	b.ReportAllocs()
-	for b.Loop() {
-		_ = ParseVDFPaths(strings.NewReader(sample))
+func TestNestedWineDiscoverySymlinkCyclesAndRegParsing(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+
+	// Nested Bottles prefix.
+	prefixRCT2 := filepath.Join(tmp, "bottles", "rct", "drive_c", "GOG Games", "RCT2")
+	_ = os.MkdirAll(filepath.Join(prefixRCT2, "Data"), 0o755)
+	_ = os.MkdirAll(filepath.Join(prefixRCT2, "ObjData"), 0o755)
+	_ = os.WriteFile(filepath.Join(prefixRCT2, "Data", "g1.dat"), []byte("g1"), 0o644)
+
+	if runtime.GOOS != "windows" {
+		loopLink := filepath.Join(tmp, "bottles", "loop")
+		_ = os.Symlink(tmp, loopLink)
+	}
+
+	res := Discover([]string{tmp})
+	if res.RCT2Path != prefixRCT2 {
+		t.Fatalf("nested Discover RCT2Path = %q, want %q", res.RCT2Path, prefixRCT2)
+	}
+
+	// Windows registry output parsing.
+	regOut := "HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\Valve\\Steam\r\n" +
+		"    InstallPath    REG_SZ    D:\\Steam\r\n" +
+		"    OtherVal       REG_EXPAND_SZ    \"C:\\GOG Games\"\r\n"
+	got := parseWindowsRegPaths(regOut)
+	if len(got) != 2 {
+		t.Fatalf("parseWindowsRegPaths = %v, want 2 entries", got)
+	}
+
+	// pruneNestedDirs drops child subdirectories when parent is present.
+	parent := filepath.Join(tmp, "parent")
+	child := filepath.Join(parent, "child")
+	_ = os.MkdirAll(child, 0o755)
+	pruned := pruneNestedDirs([]string{parent, child})
+	if len(pruned) != 1 || pruned[0] != parent {
+		t.Fatalf("pruneNestedDirs = %v, want [%s]", pruned, parent)
+	}
+}
+
+func TestUserGamesDirsDiscovery(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name      string
+		goos      string
+		gamesBase func(home string) string
+	}{
+		{
+			name: "linux local share games",
+			goos: "linux",
+			gamesBase: func(home string) string {
+				return filepath.Join(home, ".local", "share", "games")
+			},
+		},
+		{
+			name: "darwin app support games",
+			goos: "darwin",
+			gamesBase: func(home string) string {
+				return filepath.Join(home, "Library", "Application Support", "games")
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			home := t.TempDir()
+			base := tc.gamesBase(home)
+			rct2 := filepath.Join(base, "rct2")
+			rct1 := filepath.Join(base, "rct1")
+			_ = os.MkdirAll(filepath.Join(rct2, "Data"), 0o755)
+			_ = os.MkdirAll(filepath.Join(rct2, "ObjData"), 0o755)
+			_ = os.WriteFile(filepath.Join(rct2, "Data", "g1.dat"), []byte("g1"), 0o644)
+			_ = os.MkdirAll(filepath.Join(rct1, "Data"), 0o755)
+			_ = os.MkdirAll(filepath.Join(rct1, "Scenarios"), 0o755)
+			_ = os.WriteFile(filepath.Join(rct1, "Data", "csg1.dat"), []byte("csg1"), 0o644)
+
+			roots := SearchRootsForOS(tc.goos, home)
+			res := Discover(roots)
+			if res.RCT2Path != rct2 {
+				t.Fatalf("Discover(%s) RCT2Path = %q, want %q (roots: %v)", tc.goos, res.RCT2Path, rct2, roots)
+			}
+			if res.RCT1Path != rct1 {
+				t.Fatalf("Discover(%s) RCT1Path = %q, want %q (roots: %v)", tc.goos, res.RCT1Path, rct1, roots)
+			}
+		})
 	}
 }

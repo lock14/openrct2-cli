@@ -20,6 +20,7 @@ type Paths struct {
 	ConfigDir         string
 	ConfigFile        string
 	CatalogDir        string
+	UserCfgDir        string
 	StateDir          string
 	EngineReceiptFile string
 	AddonReceiptsFile string
@@ -114,9 +115,6 @@ func ResolveFor(targetOS string) *Paths {
 		p.SetConfigDir(envConfig)
 		p.SetStateDir(filepath.Join(envConfig, "state"))
 	}
-	if envState := strings.TrimSpace(os.Getenv("RCT_STATE_DIR")); envState != "" {
-		p.SetStateDir(envState)
-	}
 
 	return p
 }
@@ -131,11 +129,13 @@ func (p *Paths) SetOpenRCT2Dir(dir string) {
 	p.SequenceDir = filepath.Join(dir, "sequence")
 }
 
-// SetConfigDir updates ConfigDir and synchronizes ConfigFile and CatalogDir.
+// SetConfigDir updates ConfigDir and synchronizes ConfigFile, CatalogDir, and
+// UserCfgDir.
 func (p *Paths) SetConfigDir(dir string) {
 	p.ConfigDir = dir
 	p.ConfigFile = filepath.Join(dir, "config.json")
 	p.CatalogDir = filepath.Join(dir, "catalog.d")
+	p.UserCfgDir = filepath.Join(dir, "rctcfg")
 }
 
 // SetStateDir updates StateDir and synchronizes EngineReceiptFile and

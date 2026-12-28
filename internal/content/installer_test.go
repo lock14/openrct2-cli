@@ -151,6 +151,24 @@ func TestInstallUpgradePruneAndUninstallAddons(t *testing.T) {
 		t.Fatal("expected benchwarmer to remain installed")
 	}
 
+	// Verify receipt uses kebab-case installed-at key.
+	recRaw, err := os.ReadFile(paths.AddonReceiptsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(recRaw, []byte(`"installed-at"`)) {
+		t.Fatalf("expected kebab-case installed-at in receipt: %s", string(recRaw))
+	}
+
+	// Verify curated addons without a SHA-256 digest fail closed.
+	curatedNoSum := fileAddon
+	curatedNoSum.ID = "no-sum"
+	curatedNoSum.Layer = catalog.LayerCurated
+	curatedNoSum.Source.SHA256 = ""
+	if err := insForce.InstallAddon(t.Context(), curatedNoSum); err == nil {
+		t.Fatal("expected error for curated addon missing sha256 digest")
+	}
+
 	// Verify corrupt addon-receipts.json fails safely without clobbering.
 	if err := os.WriteFile(paths.AddonReceiptsFile, []byte("{corrupt"), 0o644); err != nil {
 		t.Fatal(err)

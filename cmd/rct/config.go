@@ -18,9 +18,11 @@ import (
 func newConfigCmd() *cobra.Command {
 	cfgCmd := &cobra.Command{
 		Use:   "config",
-		Short: "Manage CLI settings and deploy, diff, sync, or uninstall OpenRCT2 configurations",
+		Short: "Manage CLI settings and deploy, diff, save, reset, or uninstall OpenRCT2 configurations",
 		Args:  cobra.NoArgs,
-		RunE:  runConfigShow,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return runConfigShow(cmd, false)
+		},
 	}
 
 	cfgCmd.AddCommand(
@@ -29,45 +31,97 @@ func newConfigCmd() *cobra.Command {
 		newConfigSetCmd(),
 		newConfigInstallCmd(),
 		newConfigDiffCmd(),
-		newConfigSyncCmd(),
+		newConfigSaveCmd(),
+		newConfigResetCmd(),
 		newConfigUninstallCmd(),
 	)
 	return cfgCmd
 }
 
 func newConfigShowCmd() *cobra.Command {
-	return &cobra.Command{
+	var asJSON bool
+	showCmd := &cobra.Command{
 		Use:   "show",
 		Short: "Display resolved platform paths and active CLI settings with provenance",
 		Args:  cobra.NoArgs,
-		RunE:  runConfigShow,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return runConfigShow(cmd, asJSON)
+		},
 	}
+	showCmd.Flags().BoolVar(&asJSON, "json", false, "Output configuration as JSON")
+	return showCmd
 }
 
-func runConfigShow(cmd *cobra.Command, _ []string) error {
+type configShowJSON struct {
+	ConfigFile        string `json:"config-file"`
+	CatalogDir        string `json:"catalog-dir"`
+	UserCfgDir        string `json:"user-cfg-dir"`
+	StateDir          string `json:"state-dir"`
+	Channel           string `json:"channel"`
+	ChannelSource     string `json:"channel-source"`
+	OpenRCT2Dir       string `json:"openrct2-dir"`
+	OpenRCT2DirSource string `json:"openrct2-dir-source"`
+	BinDir            string `json:"bin-dir"`
+	BinDirSource      string `json:"bin-dir-source"`
+	EngineDir         string `json:"engine-dir"`
+	EngineDirSource   string `json:"engine-dir-source"`
+	AppsDir           string `json:"apps-dir,omitempty"`
+	AppsDirSource     string `json:"apps-dir-source,omitempty"`
+	DesktopDir        string `json:"desktop-dir,omitempty"`
+	RCT2Path          string `json:"rct2-path,omitempty"`
+	RCT1Path          string `json:"rct1-path,omitempty"`
+}
+
+func runConfigShow(cmd *cobra.Command, asJSON bool) error {
 	out := cmdOut(cmd)
 	errOut := cmdErr(cmd)
 	paths, cfg := loadPathsAndConfig(errOut)
 
+	if asJSON {
+		payload := configShowJSON{
+			ConfigFile:        paths.ConfigFile,
+			CatalogDir:        paths.CatalogDir,
+			UserCfgDir:        paths.UserCfgDir,
+			StateDir:          paths.StateDir,
+			Channel:           cfg.EffectiveChannel(),
+			ChannelSource:     config.ValueSource(cfg.Channel),
+			OpenRCT2Dir:       paths.OpenRCT2Dir,
+			OpenRCT2DirSource: config.ValueSource(cfg.OpenRCT2Dir),
+			BinDir:            paths.BinDir,
+			BinDirSource:      config.ValueSource(cfg.BinDir),
+			EngineDir:         paths.EngineDir,
+			EngineDirSource:   config.ValueSource(cfg.EngineDir),
+			DesktopDir:        paths.DesktopDir,
+			RCT2Path:          cfg.RCT2Path,
+			RCT1Path:          cfg.RCT1Path,
+		}
+		if runtime.GOOS == "darwin" {
+			payload.AppsDir = paths.AppsDir
+			payload.AppsDirSource = config.ValueSource(cfg.AppsDir)
+		}
+		return writeJSON(out, payload)
+	}
+
 	fmt.Fprintf(out, "CLI Config File:  %s\n", paths.ConfigFile)
 	fmt.Fprintf(out, "User Catalog Dir: %s\n", paths.CatalogDir)
+	fmt.Fprintf(out, "User Config Dir:  %s\n", paths.UserCfgDir)
 	fmt.Fprintf(out, "CLI State Dir:    %s\n", paths.StateDir)
 	fmt.Fprintln(out)
 	fmt.Fprintf(out, "channel:          %s (%s)\n", cfg.EffectiveChannel(), config.ValueSource(cfg.Channel))
-	fmt.Fprintf(out, "openrct2_dir:     %s (%s)\n", paths.OpenRCT2Dir, config.ValueSource(cfg.OpenRCT2Dir))
-	fmt.Fprintf(out, "bin_dir:          %s (%s)\n", paths.BinDir, config.ValueSource(cfg.BinDir))
-	fmt.Fprintf(out, "engine_dir:       %s (%s)\n", paths.EngineDir, config.ValueSource(cfg.EngineDir))
+	fmt.Fprintf(out, "openrct2-dir:     %s (%s)\n", paths.OpenRCT2Dir, config.ValueSource(cfg.OpenRCT2Dir))
+	fmt.Fprintf(out, "bin-dir:          %s (%s)\n", paths.BinDir, config.ValueSource(cfg.BinDir))
+	fmt.Fprintf(out, "engine-dir:       %s (%s)\n", paths.EngineDir, config.ValueSource(cfg.EngineDir))
 	if runtime.GOOS == "darwin" {
-		fmt.Fprintf(out, "apps_dir:         %s (%s)\n", paths.AppsDir, config.ValueSource(cfg.AppsDir))
+		fmt.Fprintf(out, "apps-dir:         %s (%s)\n", paths.AppsDir, config.ValueSource(cfg.AppsDir))
 	}
 	if runtime.GOOS == "linux" {
-		fmt.Fprintf(out, "desktop_dir:      %s (xdg)\n", paths.DesktopDir)
+		fmt.Fprintf(out, "desktop-dir:      %s (xdg)\n", paths.DesktopDir)
 	}
 	if cfg.RCT2Path != "" {
-		fmt.Fprintf(out, "rct2_path:        %s (config)\n", cfg.RCT2Path)
+		fmt.Fprintf(out, "rct2-path:        %s (config)\n", cfg.RCT2Path)
 	}
 	if cfg.RCT1Path != "" {
-		fmt.Fprintf(out, "rct1_path:        %s (config)\n", cfg.RCT1Path)
+		fmt.Fprintf(out, "rct1-path:        %s (config)\n", cfg.RCT1Path)
 	}
 	return nil
 }
@@ -80,7 +134,7 @@ func newConfigGetCmd() *cobra.Command {
 		ValidArgsFunction: completeConfigKeys,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
-				return runConfigShow(cmd, nil)
+				return runConfigShow(cmd, false)
 			}
 			out := cmdOut(cmd)
 			errOut := cmdErr(cmd)
@@ -98,9 +152,12 @@ func newConfigGetCmd() *cobra.Command {
 
 func newConfigSetCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:               "set <key> <value>",
-		Short:             "Persist a CLI configuration setting in <ConfigDir>/config.json",
-		Args:              cobra.ExactArgs(2),
+		Use:   "set <key> <value>",
+		Short: "Persist a CLI configuration setting in <ConfigDir>/config.json",
+		Args: exactArgsWithHint(
+			2,
+			"specify a setting key and value (such as 'rct config set channel develop')",
+		),
 		ValidArgsFunction: completeConfigKeys,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmdOut(cmd)
@@ -127,7 +184,7 @@ func newConfigInstallCmd() *cobra.Command {
 	)
 	installCmd := &cobra.Command{
 		Use:   "install",
-		Short: "Deploy embedded config.ini, WASD shortcuts.json, and Linux FreeDesktop files",
+		Short: "Deploy embedded config.ini, WASD shortcuts.json, personal overlays, and Linux FreeDesktop files",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			out := cmdOut(cmd)
@@ -157,7 +214,7 @@ func newConfigInstallCmd() *cobra.Command {
 			}, out)
 		},
 	}
-	installCmd.Flags().BoolVar(&force, "force", false, "Overwrite existing config.ini with rendered curated template")
+	installCmd.Flags().BoolVar(&force, "force", false, "Overwrite existing config.ini with rendered template + overlay")
 	installCmd.Flags().StringVar(
 		&onlyFlag, "only", "all", "Deploy subset (all, configs, config, shortcuts, desktop, icons)",
 	)
@@ -166,15 +223,16 @@ func newConfigInstallCmd() *cobra.Command {
 }
 
 func newConfigDiffCmd() *cobra.Command {
-	return &cobra.Command{
+	var exitCode bool
+	diffCmd := &cobra.Command{
 		Use:   "diff",
-		Short: "Compare live system OpenRCT2 configurations against rendered templates",
+		Short: "Compare live system OpenRCT2 configurations against rendered templates and overlays",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			out := cmdOut(cmd)
 			errOut := cmdErr(cmd)
 			paths, cfg := loadPathsAndConfig(errOut)
-			return rctcfg.DiffConfigs(paths, rctcfg.RenderOptions{
+			hasDiff, err := rctcfg.DiffConfigs(paths, rctcfg.RenderOptions{
 				Display:    display.Detect(),
 				RCT2Path:   cfg.RCT2Path,
 				RCT1Path:   cfg.RCT1Path,
@@ -182,25 +240,54 @@ func newConfigDiffCmd() *cobra.Command {
 				PlayerName: rctcfg.ResolvePlayerName(),
 				ExecPath:   paths.ManagedEngineBinaryForOS(runtime.GOOS),
 			}, runtime.GOOS, out)
+			if err != nil {
+				return err
+			}
+			if exitCode && hasDiff {
+				return &exitError{code: 1}
+			}
+			return nil
+		},
+	}
+	diffCmd.Flags().BoolVar(
+		&exitCode, "exit-code", false, "Exit with status 1 when live configurations differ from rendered templates",
+	)
+	return diffCmd
+}
+
+func newConfigSaveCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:       "save [config|shortcuts|all]",
+		Short:     "Save portable personal tweaks from live config.ini and shortcuts.json into rctcfg/",
+		ValidArgs: []string{"all", "config", "shortcuts"},
+		Args:      cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			target := "all"
+			if len(args) > 0 {
+				target = args[0]
+			}
+			paths, _ := loadPathsAndConfig(cmdErr(cmd))
+			return rctcfg.SaveUserConfigs(paths, target, cmdOut(cmd))
 		},
 	}
 }
 
-func newConfigSyncCmd() *cobra.Command {
-	var repoDir string
-	syncCmd := &cobra.Command{
-		Use:   "sync",
-		Short: "Sync live system OpenRCT2 tweaks back into repository templates (sanitizing personal paths)",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			out := cmdOut(cmd)
-			errOut := cmdErr(cmd)
-			paths, _ := loadPathsAndConfig(errOut)
-			return rctcfg.SyncConfigs(paths, repoDir, runtime.GOOS, out)
+func newConfigResetCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:       "reset [config|shortcuts|all]",
+		Short:     "Clear saved personal configuration overrides from rctcfg/",
+		ValidArgs: []string{"all", "config", "shortcuts"},
+		Args:      cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			target := "all"
+			if len(args) > 0 {
+				target = args[0]
+			}
+			paths, _ := loadPathsAndConfig(cmdErr(cmd))
+			_, err := rctcfg.ResetUserConfigs(paths, target, cmdOut(cmd))
+			return err
 		},
 	}
-	syncCmd.Flags().StringVar(&repoDir, "repo", ".", "Path to openrct2-cli git repository root")
-	return syncCmd
 }
 
 func newConfigUninstallCmd() *cobra.Command {

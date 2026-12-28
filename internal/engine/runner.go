@@ -14,8 +14,6 @@ import (
 	"github.com/lock14/openrct2-cli/internal/config"
 )
 
-const legacyOptAppImage = "/opt/OpenRCT2/OpenRCT2.AppImage"
-
 // LaunchOptions configures direct OpenRCT2 execution or dry-run preview
 // synthesis.
 type LaunchOptions struct {
@@ -36,7 +34,7 @@ type LaunchPlan struct {
 }
 
 // ResolveBinary locates an installed OpenRCT2 executable across managed
-// user-space, legacy /opt/OpenRCT2, and system PATH.
+// user-space and system PATH.
 func ResolveBinary(paths *config.Paths, headless bool, targetOS string) (string, error) {
 	if targetOS == "" {
 		targetOS = runtime.GOOS
@@ -52,10 +50,6 @@ func ResolveBinary(paths *config.Paths, headless bool, targetOS string) (string,
 		if payload := paths.EnginePayloadForOS(targetOS); IsBinaryReady(payload) {
 			return payload, nil
 		}
-	}
-
-	if targetOS == "linux" && IsBinaryReady(legacyOptAppImage) {
-		return legacyOptAppImage, nil
 	}
 
 	if headless {

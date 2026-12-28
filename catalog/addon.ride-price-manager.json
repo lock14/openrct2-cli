@@ -1,9 +1,9 @@
 {
-  "schema_version": 1,
+  "schema-version": 1,
   "kind": "addon",
   "id": "ride-price-manager",
-  "display_name": "Ride Price Manager",
-  "addon_type": "plugin",
+  "display-name": "Ride Price Manager",
+  "addon-type": "plugin",
   "category": "Park management",
   "author": "mgovea",
   "version": "v1.3.2",
@@ -18,7 +18,7 @@
     "url": "https://github.com/mgovea/openrct2-ride-price-manager/releases/download/v1.3.2/Ride.Price.Manager.js",
     "sha256": "ca1b96f82741866142720910f388104cd93ba9480a0dffb937bb3bebe2580406",
     "mode": "file",
-    "target_path": "plugin/Ride.Price.Manager.js"
+    "target-path": "plugin/Ride.Price.Manager.js"
   },
   "targets": [
     "plugin/Ride.Price.Manager.js"

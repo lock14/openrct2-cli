@@ -1,7 +1,8 @@
 # Reference
 
-Lookup tables for `rct` commands, keybindings, curated add-ons, configuration keys, environment variables, and platform
-directory paths. For step-by-step workflows and examples, see the [User guide](guide.md).
+Lookup tables for `rct` commands, flags, keybindings, curated add-ons, configuration keys, environment variables, and
+platform directory paths. For step-by-step workflows, see the [User guide](guide.md) and
+[Customization](customization.md).
 
 ## CLI commands
 
@@ -13,42 +14,44 @@ directory paths. For step-by-step workflows and examples, see the [User guide](g
 | `rct --headless <park> [flags]` | Launches OpenRCT2 in headless server mode |
 | `rct --dry-run [file] [flags]` | Prints the synthesized OpenRCT2 command without launching |
 | `rct --version`, `rct -v` | Prints `rct` version, commit, and build timestamp |
-| `rct setup` | Runs five-step turnkey setup for games, configs, engine, asset packs, and plugins |
+| `rct setup` | Runs 4-step setup for game discovery, configs, pinned engine, and official asset packs |
 | `rct setup --force` | Re-downloads and overwrites existing engine, configurations, and add-ons |
-| `rct setup --channel develop` | Runs turnkey setup targeting the continuous `develop` build channel |
-| `rct setup --skip-addons` | Runs turnkey setup without downloading asset packs or plugins |
+| `rct setup --channel <release\|develop>` | Runs setup targeting the `release` or `develop` channel |
+| `rct setup --addons <spec>` | Selects add-ons (`packs`, `all`, `none`, or comma-separated IDs; default `packs`) |
+| `rct setup --from <dir[,dir...]>` | Scans explicit directory roots instead of default storefront paths |
+| `rct setup --latest` | Installs latest GitHub Release instead of pinned build (fails closed without digest) |
 | `rct completion <shell>` | Outputs completion scripts for `bash`, `zsh`, `fish`, or `powershell` |
 
 ### Engine lifecycle and channels
 
 | Command | Description |
 | :--- | :--- |
-| `rct engine` | Displays installed OpenRCT2 binary status, receipt tag, and active channel (`rct engines` alias) |
-| `rct engine status` | Displays installed OpenRCT2 binary status, receipt tag, and active channel (`rct engine list` alias) |
-| `rct engine install [--channel release\|develop] [--force]` | Downloads and installs portable OpenRCT2 for the selected channel |
-| `rct engine update [--channel release\|develop] [--force]` | Compares the local receipt against GitHub Releases and updates when a newer build exists |
-| `rct engine channel [release\|develop] [--install]` | Displays or switches the active release channel and downloads immediately with `--install` |
+| `rct engine` | Displays installed OpenRCT2 status, receipt tag, and active channel (`rct engines` alias) |
+| `rct engine status [--json]` | Displays engine status and receipt details (`rct engine list` alias) |
+| `rct engine install [--channel <ch>] [--force] [--latest]` | Installs pinned portable OpenRCT2 (or live verified release with `--latest`) |
+| `rct engine update [--channel <ch>] [--force]` | Checks GitHub Releases and updates when a newer verified build exists |
+| `rct engine channel [release\|develop] [--install]` | Displays or switches active channel and installs pinned build with `--install` |
 
 ### Base game asset discovery
 
 | Command | Description |
 | :--- | :--- |
-| `rct games` | Displays configured `game_path` for RCT2 and `rct1_path` for RCT1 (`rct game` and `rct gamedata` aliases) |
-| `rct games status` | Displays configured `game_path` for RCT2 and `rct1_path` for RCT1 with asset validation status |
-| `rct games scan [--root <dir>] [--dry-run]` | Scans Steam, GOG, Wine, and local libraries and links discovered RCT2 and RCT1 paths |
-| `rct games set --rct2 <dir> [--rct1 <dir>]` | Validates and sets custom RCT2 or RCT1 asset directories |
+| `rct games` | Displays configured RCT2 and RCT1 paths (`rct game` and `rct gamedata` aliases) |
+| `rct games status [--json]` | Displays configured RCT2 and RCT1 paths with validation status |
+| `rct games scan [--from <dir[,dir...]>] [--dry-run]` | Scans storefront libraries or explicit roots and links discovered paths |
+| `rct games set [--rct2 <dir>] [--rct1 <dir>]` | Validates and sets custom RCT2 or RCT1 asset directories |
 
 ### Asset packs and plugins
 
 | Command | Description |
 | :--- | :--- |
-| `rct addons` | Lists curated and custom add-ons with readiness status (`rct plugins`, `rct addon`, and `rct plugin` aliases) |
-| `rct addons list [--type plugin\|assetpack]` | Lists add-ons filtered by type |
-| `rct addons show <id>` | Displays metadata, homepage, download URL, SHA-256 digest, and target paths for an ID or alias such as `rve` |
-| `rct addons install [id\|all] [--force] [--type plugin\|assetpack]` | Downloads, SHA-256-verifies, and installs one or all matching add-ons (`rct addons fetch` alias) |
-| `rct addons remove <id> [--purge-catalog]` | Removes installed add-on files via receipts and deletes custom `catalog.d` entries (`uninstall` and `rm` aliases) |
+| `rct addons` | Lists curated and custom add-ons with readiness status (`addon`, `plugins`, `plugin` aliases) |
+| `rct addons list [--type plugin\|assetpack] [--json]` | Lists add-ons filtered by type |
+| `rct addons show <id> [--json]` | Displays metadata, URL, SHA-256 checksum, and targets for an ID or alias |
+| `rct addons install <id[,id...]\|all> [--force] [--type <t>]` | Installs one, comma-separated, or all matching add-ons (`fetch` alias) |
+| `rct addons remove <id> [--purge-catalog]` | Removes installed files via exact ID, name, or stem (`uninstall` and `rm` aliases) |
 | `rct addons add <id> --url <url> [flags]` | Registers a custom plugin or asset pack in `<ConfigDir>/catalog.d/addon.<id>.json` |
-| `rct addons lint [root]` | Validates user `catalog.d` schemas along with repository catalog digests, templates, and docs |
+| `rct addons lint` | Validates user catalog entities in `<ConfigDir>/catalog.d/` |
 
 #### Custom add-on registration flags
 
@@ -70,13 +73,22 @@ directory paths. For step-by-step workflows and examples, see the [User guide](g
 | Command | Description |
 | :--- | :--- |
 | `rct config` | Displays resolved platform paths and active CLI settings with provenance |
-| `rct config show` | Displays resolved platform paths and active CLI settings with provenance |
-| `rct config get [key]` | Prints an effective CLI configuration value such as `channel`, `openrct2_dir`, or `bin_dir` |
-| `rct config set <key> <value>` | Persists a CLI setting in `<ConfigDir>/config.json` |
-| `rct config install [--force] [--only <component>]` | Deploys `config.ini`, W, A, S, and D (WASD) `shortcuts.json`, and Linux FreeDesktop launcher and icons |
-| `rct config diff` | Compares live system OpenRCT2 configurations against rendered templates |
-| `rct config sync [--repo <dir>]` | Pulls live in-game tweaks into repository `configs/`, sanitizing personal paths to tokens |
-| `rct config uninstall [--all]` | Removes deployed configs and desktop entries while preserving saves, scenarios, and tracks |
+| `rct config show [--json]` | Displays resolved platform paths and active CLI settings with provenance |
+| `rct config get [key]` | Prints an effective CLI configuration value such as `channel`, `openrct2-dir`, or `bin-dir` |
+| `rct config set <key> <value>` | Persists a strict `kebab-case` CLI setting in `<ConfigDir>/config.json` |
+| `rct config install [--force] [--only <component>]` | Deploys `config.ini`, WASD `shortcuts.json`, overlays, and Linux FreeDesktop files |
+| `rct config diff [--exit-code]` | Compares live configs against rendered templates and overlays (`1` on drift) |
+| `rct config save [config\|shortcuts\|all]` | Captures portable personal tweaks into `<ConfigDir>/rctcfg/` |
+| `rct config reset [config\|shortcuts\|all]` | Deletes saved personal overlays from `<ConfigDir>/rctcfg/` |
+| `rct config uninstall [--all]` | Removes deployed configs and desktop entries while preserving saves and parks |
+
+### AI agent skill
+
+| Command | Description |
+| :--- | :--- |
+| `rct skill` | Prints the embedded `openrct2-cli` `SKILL.md` to stdout |
+| `rct skill install [agent] [--dir <path>] [--force]` | Installs `SKILL.md` into an agent skills folder (`agents`, `antigravity`, `claude`, `codex`, `cursor`, `gemini`) |
+| `rct skill uninstall [agent] [--dir <path>]` | Removes an installed `SKILL.md` and its backups |
 
 ## Keybindings
 
@@ -105,8 +117,9 @@ directory paths. For step-by-step workflows and examples, see the [User guide](g
 
 ## Curated asset packs and plugins
 
-`rct setup` verifies each curated asset pack and JavaScript plugin in `catalog/addon.*.json` by
-SHA-256 checksum and installs it automatically. Install a single item with `rct addons install <id>`:
+`rct setup` installs the three official OpenRCT2 Team asset packs by default after SHA-256
+verification. Pass `--addons all` to include community plugins during setup, or install
+individual items with `rct addons install <id>`:
 
 | Add-on | ID | Type | Category | Author | Version | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -127,19 +140,18 @@ SHA-256 checksum and installs it automatically. Install a single item with `rct 
 | Key | Default | Description |
 | :--- | :--- | :--- |
 | `channel` | `release` | Active OpenRCT2 release channel (`release` or `develop`) |
-| `openrct2_dir` | Platform user data path | Overrides the OpenRCT2 user directory (`config.ini`, `save/`, `plugin/`, `assetpack/`, and `sequence/`) |
-| `bin_dir` | Platform user bin path | Overrides the directory holding `openrct2` entrypoints on Linux and macOS |
-| `engine_dir` | Platform engine path | Overrides the directory holding the managed OpenRCT2 AppImage, `.app` bundle, or Windows portable files |
-| `apps_dir` | `~/Applications` | Overrides the macOS app bundle parent directory (`<apps_dir>/OpenRCT2.app`) |
-| `rct2_path` | Auto-discovered | Explicit *RollerCoaster Tycoon 2* or *RollerCoaster Tycoon Classic* asset directory |
-| `rct1_path` | Auto-discovered | Explicit *RollerCoaster Tycoon Deluxe* asset directory |
+| `openrct2-dir` | Platform user data path | Overrides the OpenRCT2 user directory (`config.ini`, `save/`, `plugin/`, `assetpack/`, and `sequence/`) |
+| `bin-dir` | Platform user bin path | Overrides the directory holding `openrct2` entrypoints on Linux and macOS |
+| `engine-dir` | Platform engine path | Overrides the directory holding the managed OpenRCT2 AppImage, `.app` bundle, or Windows portable files |
+| `apps-dir` | `~/Applications` | Overrides the macOS app bundle parent directory (`<apps-dir>/OpenRCT2.app`) |
+| `rct2-path` | Auto-discovered | Explicit *RollerCoaster Tycoon 2* or *RollerCoaster Tycoon Classic* asset directory |
+| `rct1-path` | Auto-discovered | Explicit *RollerCoaster Tycoon Deluxe* asset directory |
 
 ## Environment variables
 
 | Variable | Description |
 | :--- | :--- |
-| `RCT_CONFIG_DIR` | Overrides the CLI configuration directory for `config.json` and `catalog.d/` and defaults `StateDir` to `<RCT_CONFIG_DIR>/state` |
-| `RCT_STATE_DIR` | Overrides the CLI state directory for `engine-receipt.json` and `addon-receipts.json` |
+| `RCT_CONFIG_DIR` | Sole app environment variable; relocates `config.json`, `catalog.d/`, `rctcfg/`, and `state/` |
 | `XDG_CONFIG_HOME` | Controls default Linux locations for `~/.config/OpenRCT2` and `~/.config/openrct2-cli` |
 | `XDG_DATA_HOME` | Controls default Linux locations for `~/.local/share/openrct2-cli/engine`, `applications`, and `icons` |
 | `XDG_STATE_HOME` | Controls the default Linux location for `~/.local/state/openrct2-cli` |
@@ -151,7 +163,7 @@ SHA-256 checksum and installs it automatically. Install a single item with `rct 
 | OpenRCT2 user data | `~/.config/OpenRCT2/` | `~/Library/Application Support/OpenRCT2/` | `%USERPROFILE%\Documents\OpenRCT2\` |
 | Installed plugins | `<OpenRCT2Dir>/plugin/*.js` | `<OpenRCT2Dir>/plugin/*.js` | `<OpenRCT2Dir>\plugin\*.js` |
 | Installed asset packs | `<OpenRCT2Dir>/assetpack/*.parkap` | `<OpenRCT2Dir>/assetpack/*.parkap` | `<OpenRCT2Dir>\assetpack\*.parkap` |
-| CLI settings and `catalog.d` | `~/.config/openrct2-cli/` | `~/Library/Application Support/openrct2-cli/` | `%LOCALAPPDATA%\openrct2-cli\` |
+| CLI settings, `catalog.d`, `rctcfg` | `~/.config/openrct2-cli/` | `~/Library/Application Support/openrct2-cli/` | `%LOCALAPPDATA%\openrct2-cli\` |
 | CLI install receipts | `~/.local/state/openrct2-cli/` | `~/Library/Application Support/openrct2-cli/state/` | `%LOCALAPPDATA%\openrct2-cli\state\` |
 | CLI and PATH entrypoints | `~/.local/bin/{rct,openrct2}` | `~/.local/bin/{rct,openrct2}` | `%LOCALAPPDATA%\Programs\OpenRCT2\bin\` |
 | Portable OpenRCT2 engine | `~/.local/share/openrct2-cli/engine/` | `~/Applications/OpenRCT2.app` | `%LOCALAPPDATA%\Programs\OpenRCT2\engine\` |
