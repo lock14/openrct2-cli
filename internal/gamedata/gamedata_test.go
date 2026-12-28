@@ -8,6 +8,12 @@ import (
 	"testing"
 )
 
+func sameDir(a, b string) bool {
+	fiA, errA := os.Stat(a)
+	fiB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(fiA, fiB)
+}
+
 func TestParseVDFPaths(t *testing.T) {
 	t.Parallel()
 	sample := `"libraryfolders"
@@ -66,19 +72,19 @@ func TestValidateAndDiscoverSteamAndGOG(t *testing.T) {
 	}
 
 	res := Discover([]string{steamRoot})
-	if res.RCT2Path != rct2Dir {
+	if !sameDir(res.RCT2Path, rct2Dir) {
 		t.Fatalf("RCT2Path = %q, want %q", res.RCT2Path, rct2Dir)
 	}
 	if res.RCT2Edition != "RollerCoaster Tycoon 2" {
 		t.Fatalf("RCT2Edition = %q", res.RCT2Edition)
 	}
-	if res.RCT1Path != rct1Dir {
+	if !sameDir(res.RCT1Path, rct1Dir) {
 		t.Fatalf("RCT1Path = %q, want %q", res.RCT1Path, rct1Dir)
 	}
 
 	// Verify Classic fallback when standard RCT2 is absent.
 	resClassic := Discover([]string{classicDir})
-	if resClassic.RCT2Path != classicDir || resClassic.RCT2Edition != "RollerCoaster Tycoon Classic" {
+	if !sameDir(resClassic.RCT2Path, classicDir) || resClassic.RCT2Edition != "RollerCoaster Tycoon Classic" {
 		t.Fatalf("Classic fallback = %+v", resClassic)
 	}
 
@@ -108,10 +114,10 @@ func TestValidateAndDiscoverSteamAndGOG(t *testing.T) {
 	expanded := ExpandSearchRoots([]string{steamRoot})
 	foundSecCommon := false
 	for _, r := range expanded {
-		if r == filepath.Clean(untrustedLib) {
+		if sameDir(r, untrustedLib) {
 			t.Fatalf("untrusted VDF root without steamapps/common must be ignored: %v", expanded)
 		}
-		if r == filepath.Clean(secCommon) {
+		if sameDir(r, secCommon) {
 			foundSecCommon = true
 		}
 	}
@@ -143,7 +149,7 @@ func TestNestedWineDiscoverySymlinkCyclesAndRegParsing(t *testing.T) {
 	}
 
 	res := Discover([]string{tmp})
-	if res.RCT2Path != prefixRCT2 {
+	if !sameDir(res.RCT2Path, prefixRCT2) {
 		t.Fatalf("nested Discover RCT2Path = %q, want %q", res.RCT2Path, prefixRCT2)
 	}
 
@@ -161,7 +167,7 @@ func TestNestedWineDiscoverySymlinkCyclesAndRegParsing(t *testing.T) {
 	child := filepath.Join(parent, "child")
 	_ = os.MkdirAll(child, 0o755)
 	pruned := pruneNestedDirs([]string{parent, child})
-	if len(pruned) != 1 || pruned[0] != parent {
+	if len(pruned) != 1 || !sameDir(pruned[0], parent) {
 		t.Fatalf("pruneNestedDirs = %v, want [%s]", pruned, parent)
 	}
 }
@@ -205,10 +211,10 @@ func TestUserGamesDirsDiscovery(t *testing.T) {
 
 			roots := SearchRootsForOS(tc.goos, home)
 			res := Discover(roots)
-			if res.RCT2Path != rct2 {
+			if !sameDir(res.RCT2Path, rct2) {
 				t.Fatalf("Discover(%s) RCT2Path = %q, want %q (roots: %v)", tc.goos, res.RCT2Path, rct2, roots)
 			}
-			if res.RCT1Path != rct1 {
+			if !sameDir(res.RCT1Path, rct1) {
 				t.Fatalf("Discover(%s) RCT1Path = %q, want %q (roots: %v)", tc.goos, res.RCT1Path, rct1, roots)
 			}
 		})
