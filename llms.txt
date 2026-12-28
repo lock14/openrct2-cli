@@ -1,20 +1,20 @@
 # openrct2-cli
 
-> Cross-platform Go CLI (`rct`) for installing, configuring, and launching OpenRCT2 with curated asset packs and plugins
-> across Linux, macOS, and Windows.
+> Cross-platform Go CLI (`rct`) for installing, configuring, updating, and launching OpenRCT2 with curated asset packs
+> and plugins across Linux, macOS, and Windows.
 
 ## Overview
 
-`openrct2-cli` compiles to a single static binary named `rct` so it never collides with upstream's `openrct2` GUI binary
-or `openrct2-cli` headless executable on `$PATH`. From `embed.go` (`openrct2cli.FS`), it embeds display-aware
-`config.ini` templates and Linux FreeDesktop launcher assets alongside W, A, S, and D (WASD) `shortcuts.json` bindings.
-It also embeds declarative release channels (`release` and `develop`), official OpenRCT2 asset packs, and community
-JavaScript plugins.
+`openrct2-cli` compiles to a single static binary named `rct` (with zero TUI dependencies and `cobra` as the sole direct
+runtime Go dependency) so it never collides with upstream's `openrct2` GUI binary or `openrct2-cli` headless executable. From
+`embed.go` (`openrct2cli.FS`), it embeds display-aware `config.ini` templates, WASD `shortcuts.json` bindings, Linux
+FreeDesktop assets, declarative release channels (`release` and `develop`), curated asset packs and plugins, and the
+player agent skill (`skills/openrct2-cli/SKILL.md`).
 
 ## Quick start
 
 ```bash
-make install
+go install github.com/lock14/openrct2-cli/cmd/rct@latest
 rct setup
 rct
 ```
@@ -22,96 +22,90 @@ rct
 ## CLI command tree
 
 - `rct [file|uri] [flags]`: Launches OpenRCT2 directly and forwards extra engine arguments.
-- `rct setup`: Runs five-step turnkey setup covering game discovery, configuration deployment, portable engine
-  installation, official asset packs, and curated JavaScript plugins.
-- `rct engine [status|install|update|channel]`: Inspects engine status and receipts, updates portable builds
-  idempotently, and switches between `release` and `develop` channels (aliases `engines`, plus `list` on `status`).
-- `rct games [status|scan|set]`: Validates `game_path` and `rct1_path` and discovers Steam, GOG, Wine, and local
-  installations, or sets verified asset directories manually (aliases `game` and `gamedata`).
+- `rct setup`: Runs 4-step setup for game discovery, configuration deployment, pinned engine installation, and official
+  asset packs (`--addons` defaults to `packs`).
+- `rct engine [status|install|update|channel]`: Inspects status and receipts, installs pinned SHA-256 builds by
+  default, checks live GitHub Releases with fail-closed digests, and switches channels (`engines` alias, `list` alias on
+  `status`).
+- `rct games [status|scan|set]`: Validates `game_path` and `rct1_path` and discovers Steam, GOG, Wine, Heroic, Lutris,
+  Bottles, CrossOver, Whisky, and local installations (`game` and `gamedata` aliases).
 - `rct addons [list|show|install|remove|add|lint]`: Manages curated and custom `catalog.d/*.json` asset packs and
-  JavaScript plugins. Aliases include `addon`, `plugins`, and `plugin`, `fetch` on `install`, `uninstall` and `rm` on
-  `remove`, plus the hidden maintainer command `rct addons build`.
-- `rct config [show|get|set|install|diff|sync|uninstall]`: Manages `config.json` settings and deploys, diffs,
-  reverse-syncs, or uninstalls OpenRCT2 configurations without touching user saves or scenarios.
-- `rct completion [bash|zsh|fish|powershell]`: Generates shell completion scripts with dynamic channel, key, component,
-  and add-on ID completion.
+  JavaScript plugins (`addon`, `plugins`, `plugin` aliases; `fetch` on `install`; `uninstall` and `rm` on `remove`).
+- `rct config [show|get|set|install|diff|save|reset|uninstall]`: Manages strict `kebab-case` `config.json` settings,
+  deploys and diffs templates with portable `rctcfg/` overlays, and uninstalls without touching saves or parks.
+- `rct skill [install|uninstall]`: Prints or installs the embedded player-facing `openrct2-cli` `SKILL.md`.
+- `rct completion [bash|zsh|fish|powershell]`: Generates shell completion scripts.
 
 ## CLI flags and environment variables
 
 ### Notable CLI flags
 
 - Root (`rct`): `--dry-run`, `--headless`, `-v` or `--version`, `-h` or `--help`.
-- `rct setup`: `--force`, `--channel <release|develop>`, `--skip-addons`.
-- `rct engine install` and `rct engine update`: `--channel <release|develop>`, `--force`.
+- `rct setup`: `--force`, `--channel <release|develop>`, `--addons <packs|all|none|id[,id...]>`,
+  `--from <dir[,dir...]>`, `--latest`.
+- `rct engine status`: `--json`.
+- `rct engine install`: `--channel <release|develop>`, `--force`, `--latest`.
+- `rct engine update`: `--channel <release|develop>`, `--force`.
 - `rct engine channel`: `--install`.
-- `rct games scan`: `--root <dir>` (repeatable), `--dry-run`.
+- `rct games status`: `--json`.
+- `rct games scan`: `--from <dir[,dir...]>`, `--dry-run`.
 - `rct games set`: `--rct2 <dir>`, `--rct1 <dir>`.
-- `rct addons list`: `--type <plugin|assetpack>`.
+- `rct addons list`: `--type <plugin|assetpack>`, `--json`.
+- `rct addons show`: `--json`.
 - `rct addons install`: `--force`, `--type <plugin|assetpack>`.
 - `rct addons remove`: `--purge-catalog`.
-- `rct addons add`: `--url <url>` (required), `--name`, `--type`, `--mode`, `--target-path`, and `--target-dir`. Also
-  accepts `--target`, `--sha256`, `--version-tag`, and `--description`.
+- `rct addons add`: `--url <url>` (required), `--name`, `--type`, `--mode`, `--target-path`, `--target-dir`,
+  `--target`, `--sha256`, `--version-tag`, `--description`.
+- `rct config show`: `--json`.
 - `rct config install`: `--force`, `--only <all|configs|config|shortcuts|desktop|icons>`.
-- `rct config sync`: `--repo <dir>`.
+- `rct config diff`: `--exit-code`.
 - `rct config uninstall`: `--all`.
+- `rct skill install`: `--dir <path>`, `--force`.
+- `rct skill uninstall`: `--dir <path>`.
 
 ### Environment variables
 
-- `RCT_CONFIG_DIR`: Overrides the CLI configuration directory for `config.json` and `catalog.d/` and redirects
-  `StateDir` to `<RCT_CONFIG_DIR>/state` unless you set `RCT_STATE_DIR`.
-- `RCT_STATE_DIR`: Overrides the CLI state directory for `engine-receipt.json` and `addon-receipts.json`.
-- `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_STATE_HOME`: Control default Linux locations for OpenRCT2 user data, CLI
-  configuration and state, portable engine payloads, and FreeDesktop integration.
+- `RCT_CONFIG_DIR`: Sole app environment variable; relocates `config.json`, `catalog.d/`, `rctcfg/`, and `state/`.
+- `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_STATE_HOME`: Control default Linux locations when `RCT_CONFIG_DIR` is
+  unset.
 
-## Architecture and modular packages
+### Configuration keys (`config.json`)
 
-- `embed.go`: Root `embed.FS` (`openrct2cli.FS`) for `catalog/*.json`, `configs/openrct2/*`, and `configs/desktop/*`.
-- `catalog/`: Curated JSON entities (`channel.release.json`, `channel.develop.json`, and `addon.*.json`).
-- `configs/`: Tokenized `config.ini`, WASD `shortcuts.json`, `OpenRCT2.desktop`, and `openrct2.png`.
-- `cmd/rct/`: Cobra CLI command handlers and dynamic shell completion hooks.
-- `internal/config/`: Platform path resolution across XDG, Apple `Application Support`, and Windows
-  `FOLDERID_UserProgramFiles` alongside persistent `config.json` settings. Supported keys cover `channel`,
-  `openrct2_dir`, `bin_dir`, `engine_dir`, and `apps_dir`, plus `rct2_path` and `rct1_path`.
-- `internal/catalog/`: Strict entity decoder, two-layer `catalog.d` loader with quarantine, five-tier query resolver,
-  and user catalog store.
-- `internal/display/`: Primary monitor resolution probing via `xrandr`, `wlr-randr`, Linux Direct Rendering Manager
-  (DRM), `system_profiler`, and PowerShell, plus HiDPI `window_scale` calculation.
-- `internal/gamedata/`: Steam `libraryfolders.vdf` parser and GOG, Wine, and local scanner. Validates *RollerCoaster
-  Tycoon 2* (`g1.dat`), *RollerCoaster Tycoon Classic*, and *RollerCoaster Tycoon 1* (`csg1.dat`) directories.
-- `internal/rctcfg/`: Section-preserving INI parser and merger, template renderer, FreeDesktop deployer, longest common
-  subsequence (LCS) diff, reverse sanitizer, and safe uninstaller.
-- `internal/engine/`: GitHub Releases resolver (`OpenRCT2/OpenRCT2` and `OpenRCT2/OpenRCT2-binaries`), portable
-  installer and uninstaller, receipt tracker, and process launcher.
-- `internal/content/`: SHA-256-verified asset pack and JavaScript plugin installer and uninstaller with tracked file
-  receipts and superseded file pruning.
-- `internal/fsutil/`: Atomic writes for files, JSON, and symlinks alongside change-detected timestamped backups. Also
-  provides `CleanRel`, `SafeJoin`, `os.OpenRoot` bounded ZIP extraction, and verified HTTP downloads.
-- `internal/repolint/`: Catalog schema, SHA-256, template placeholder, documentation link, and `docs/reference.md`
-  parity linter.
+- `channel`: Active release channel (`release` or `develop`).
+- `openrct2-dir`: OpenRCT2 user data directory override.
+- `bin-dir`: PATH entrypoint directory override.
+- `engine-dir`: Managed engine payload directory override.
+- `apps-dir`: macOS `.app` parent directory override.
+- `rct2-path`: Explicit RCT2 or *RollerCoaster Tycoon Classic* asset directory.
+- `rct1-path`: Explicit *RollerCoaster Tycoon Deluxe* asset directory.
 
-## Key design invariants
+## Architecture
 
-- **Single source of truth**: `catalog/*.json` drives both runtime add-on management and the curated add-ons table in
-  `docs/reference.md` via `rct addons build` and `rct addons lint`.
-- **Zero personal paths in repository**: Templates use placeholder tokens for display dimensions (`__FULLSCREEN_WIDTH__`
-  and `__WINDOW_SCALE__`) alongside path and identity tokens (`"__GAME_PATH__"`, `"__RCT1_PATH__"`, `"__SAVE_DIR__"`,
-  `"__USER__"`, and `__OPENRCT2_EXEC__`).
-- **Atomic writes and idempotent backups**: All file mutations write atomically and create `.bak.<timestamp>` backups
-  retaining at most 3 per file only when file contents change.
-- **Verified downloads and jailed extraction**: Downloads enforce `MaxDownloadBytes`, reject HTTPS downgrades, and
-  verify SHA-256 digests, while ZIP extractions run inside `os.OpenRoot` with entry-count and byte bounds.
-- **Separation of config and state**: Human-edited `config.json` and `catalog.d/` stay in `ConfigDir`, while
-  machine-generated receipts live in `StateDir`.
+- `cmd/rct/`: Player Cobra CLI and `doc_parity_test.go`.
+- `cmd/rct-dev/`: Maintainer CLI (`lint`, `build`, `cfg sync`).
+- `internal/catalog/`: Strict `kebab-case` entity decoder, shadow-safe two-layer `catalog.d` loader, `FindAddon` and
+  `FindAddonExact`, user store.
+- `internal/config/`: Platform paths (`ResolveFor`, `UserCfgDir`, `StateDir`) and `kebab-case` `AppConfig`.
+- `internal/content/`: SHA-256-verified asset pack and plugin installer and uninstaller.
+- `internal/display/`: Primary monitor resolution probing and HiDPI `window_scale` calculation.
+- `internal/engine/`: Pinned-default and fail-closed live GitHub Releases installer, extractor, receipts, launcher.
+- `internal/fsutil/`: Atomic writes, backups, `CleanRel`, `SafeJoin`, `os.OpenRoot` ZIP extraction, verified HTTPS
+  downloads.
+- `internal/gamedata/`: Bounded VDF parser, cross-platform storefront discovery, Wine/Bottles/Lutris/CrossOver/Whisky
+  scanning, RCT2/Classic/RCT1 validators.
+- `internal/rctcfg/`: INI parser and merger, portable `rctcfg/` overlays, FreeDesktop deployer, LCS diff, reverse
+  sanitizer, uninstaller.
+- `internal/repolint/`: Catalog, template, docs, frontmatter, AST import-boundary, and `docs/reference.md` parity
+  linter.
 
 ## References
 
-- [README.md](README.md): End-user landing page, installation, quick start, first-5-minutes tour, and troubleshooting.
-- [docs/guide.md](docs/guide.md): Task guides for launching OpenRCT2, engine channels, game discovery, custom add-ons,
-  and configuration management.
-- [docs/reference.md](docs/reference.md): Unified lookup tables for CLI commands, keybindings, curated add-ons,
-  `config.json` keys, environment variables, and directory layouts.
-- [CONTRIBUTING.md](CONTRIBUTING.md): Prerequisites, `Makefile` targets, architecture map, catalog workflow, and coding
-  standards.
-- [AGENTS.md](AGENTS.md): Repository invariants, safety policies, package conventions, and verification checklist.
-- [SECURITY.md](SECURITY.md): Supported versions and private vulnerability reporting process.
-- [Makefile](Makefile): Developer targets for building, installing, linting, race-enabled testing, and path auditing.
+- [README.md](README.md): Quick start, installation, first-5-minutes tour, and troubleshooting.
+- [docs/guide.md](docs/guide.md): Day-to-day workflows, shell completion, and AI agent skill.
+- [docs/customization.md](docs/customization.md): `config.json`, portable `rctcfg/` overlays, custom add-ons, and
+  curated profiles.
+- [docs/reference.md](docs/reference.md): Unified lookup tables for commands, flags, keybindings, add-ons, settings,
+  and paths.
+- [CONTRIBUTING.md](CONTRIBUTING.md): Build targets, architecture, catalog schema, and maintainer tooling.
+- [AGENTS.md](AGENTS.md): Repository invariants and scoped `.agents/rules/` references.
+- [SECURITY.md](SECURITY.md): Supported versions and private vulnerability reporting.

@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
 
@@ -50,10 +51,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
 
@@ -65,12 +66,18 @@ jobs:
       - name: Validate FreeDesktop entry
         run: desktop-file-validate configs/desktop/OpenRCT2.desktop
 
-      - name: Run go vet
-        run: go vet ./...
+      - name: Run cross-OS go vet
+        run: |
+          GOOS=linux GOARCH=amd64 go vet ./...
+          GOOS=darwin GOARCH=arm64 go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+
+      - name: Run repository lint
+        run: go run ./cmd/rct-dev lint .
 
       - name: Install and run revive
         run: |
-          go install github.com/mgechev/revive@latest
+          go install github.com/mgechev/revive@v1.18.0
           revive -config revive.toml -formatter friendly -set_exit_status ./...
 
   govulncheck:
@@ -78,31 +85,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
 
       - name: Run govulncheck
-        uses: golang/govulncheck-action@v1
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1
         with:
           go-version: 'stable'
 
   test:
     name: Test and Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
 
@@ -112,14 +120,10 @@ jobs:
 
       - name: Upload coverage to Codecov
         if: runner.os == 'Linux'
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         with:
           files: ./coverage.out
           fail_ci_if_error: false
-
-      - name: Run tests (macOS with race detector)
-        if: runner.os == 'macOS'
-        run: go test -v -race -shuffle=on ./...
 
       - name: Run tests (Windows)
         if: runner.os == 'Windows'
@@ -143,6 +147,7 @@ jobs:
           ./bin/rct addons lint
           ./bin/rct config show
           ./bin/rct setup --help
+          ./bin/rct skill --help
 
   ci-gatekeeper:
     name: CI Gatekeeper

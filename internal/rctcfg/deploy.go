@@ -350,7 +350,7 @@ func deployConfigINI(paths *config.Paths, opts DeployOptions, out io.Writer) err
 		return nil
 	}
 
-	rendered, err := RenderConfigINI(opts.Render)
+	rendered, err := RenderConfigINIWithOverlay(paths, opts.Render)
 	if err != nil {
 		return err
 	}
@@ -388,7 +388,7 @@ func reportAssetDeploy(out io.Writer, label, backupLabel, dest, bkp string, chan
 }
 
 func deployShortcuts(paths *config.Paths, out io.Writer) error {
-	raw, err := RenderShortcutsJSON()
+	raw, err := RenderShortcutsJSONWithOverlay(paths)
 	if err != nil {
 		return err
 	}

@@ -50,10 +50,10 @@ type PlatformRecipe struct {
 // ChannelConfig represents an OpenRCT2 release channel ("release" or
 // "develop").
 type ChannelConfig struct {
-	SchemaVersion int                       `json:"schema_version"`
+	SchemaVersion int                       `json:"schema-version"`
 	Kind          string                    `json:"kind"`
 	ID            string                    `json:"id"`
-	DisplayName   string                    `json:"display_name"`
+	DisplayName   string                    `json:"display-name"`
 	Description   string                    `json:"description,omitempty"`
 	Aliases       []string                  `json:"aliases,omitempty"`
 	Repo          string                    `json:"repo"`
@@ -77,18 +77,18 @@ type AddonSource struct {
 	URL        string `json:"url"`
 	SHA256     string `json:"sha256,omitempty"`
 	Mode       string `json:"mode"`
-	TargetDir  string `json:"target_dir,omitempty"`
-	TargetPath string `json:"target_path,omitempty"`
+	TargetDir  string `json:"target-dir,omitempty"`
+	TargetPath string `json:"target-path,omitempty"`
 }
 
 // Addon represents a curated or custom OpenRCT2 asset pack or JavaScript
 // plugin.
 type Addon struct {
-	SchemaVersion int         `json:"schema_version"`
+	SchemaVersion int         `json:"schema-version"`
 	Kind          string      `json:"kind"`
 	ID            string      `json:"id"`
-	DisplayName   string      `json:"display_name"`
-	AddonType     string      `json:"addon_type"`
+	DisplayName   string      `json:"display-name"`
+	AddonType     string      `json:"addon-type"`
 	Category      string      `json:"category,omitempty"`
 	Author        string      `json:"author,omitempty"`
 	Version       string      `json:"version,omitempty"`

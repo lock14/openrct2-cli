@@ -8,7 +8,6 @@ import (
 
 func TestResolveForPlatforms(t *testing.T) {
 	t.Setenv("RCT_CONFIG_DIR", "")
-	t.Setenv("RCT_STATE_DIR", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("XDG_STATE_HOME", "")
@@ -16,6 +15,9 @@ func TestResolveForPlatforms(t *testing.T) {
 	linuxPaths := ResolveFor("linux")
 	if !strings.HasSuffix(filepath.ToSlash(linuxPaths.OpenRCT2Dir), "/.config/OpenRCT2") {
 		t.Errorf("linux OpenRCT2Dir = %q", linuxPaths.OpenRCT2Dir)
+	}
+	if !strings.HasSuffix(filepath.ToSlash(linuxPaths.UserCfgDir), "/.config/openrct2-cli/rctcfg") {
+		t.Errorf("linux UserCfgDir = %q", linuxPaths.UserCfgDir)
 	}
 	if !strings.HasSuffix(filepath.ToSlash(linuxPaths.StateDir), "/.local/state/openrct2-cli") {
 		t.Errorf("linux StateDir = %q", linuxPaths.StateDir)
@@ -139,8 +141,26 @@ func TestNormalizeChannelAndKeyAccessors(t *testing.T) {
 	if _, _, err := cfg.Set("channel", "invalid"); err == nil {
 		t.Fatal("expected invalid channel error in cfg.Set")
 	}
+	if _, err := NormalizeKey("openrct2_dir"); err == nil {
+		t.Fatal("expected snake_case key openrct2_dir to be rejected")
+	}
 	if _, err := NormalizeKey("nonexistent"); err == nil {
 		t.Fatal("expected unknown key error")
+	}
+}
+
+func TestRCTConfigDirRelocatesStateAndUserCfg(t *testing.T) {
+	customDir := filepath.Join(t.TempDir(), "custom-cfg")
+	t.Setenv("RCT_CONFIG_DIR", customDir)
+	p := ResolveFor("linux")
+	if p.ConfigDir != customDir {
+		t.Fatalf("ConfigDir = %q, want %q", p.ConfigDir, customDir)
+	}
+	if p.StateDir != filepath.Join(customDir, "state") {
+		t.Fatalf("StateDir = %q, want %q", p.StateDir, filepath.Join(customDir, "state"))
+	}
+	if p.UserCfgDir != filepath.Join(customDir, "rctcfg") {
+		t.Fatalf("UserCfgDir = %q, want %q", p.UserCfgDir, filepath.Join(customDir, "rctcfg"))
 	}
 }
 

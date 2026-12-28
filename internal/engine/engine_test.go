@@ -123,12 +123,19 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 	ins.GOOS = "linux"
 	ins.GOARCH = "amd64"
 
-	rec, err := ins.Install(t.Context(), ch, false, false)
+	rec, err := ins.Install(t.Context(), ch, InstallOptions{Latest: true})
 	if err != nil {
 		t.Fatalf("Linux Install: %v", err)
 	}
 	if rec.Tag != "v0.5.7" {
 		t.Fatalf("rec.Tag = %q", rec.Tag)
+	}
+	recBytes, err := os.ReadFile(linuxPaths.EngineReceiptFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(recBytes, []byte(`"binary-path"`)) || !bytes.Contains(recBytes, []byte(`"installed-at"`)) {
+		t.Fatalf("expected kebab-case receipt keys, got: %s", string(recBytes))
 	}
 	if _, err := os.Stat(filepath.Join(linuxRoot, "engine", "OpenRCT2.AppImage")); err != nil {
 		t.Fatalf("expected AppImage payload in EngineDir: %v", err)
@@ -137,7 +144,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 		t.Fatalf("expected symlink/wrapper in BinDir: %v", err)
 	}
 	prevDownloads := downloads
-	if _, err := ins.Install(t.Context(), ch, false, true); err != nil {
+	if _, err := ins.Install(t.Context(), ch, InstallOptions{CheckUpdate: true}); err != nil {
 		t.Fatalf("Linux checkUpdate: %v", err)
 	}
 	if downloads != prevDownloads {
@@ -173,7 +180,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 	insMac.Client = srv.Client()
 	insMac.GOOS = "darwin"
 	insMac.GOARCH = "arm64"
-	if _, err := insMac.Install(t.Context(), ch, false, false); err != nil {
+	if _, err := insMac.Install(t.Context(), ch, InstallOptions{Latest: true}); err != nil {
 		t.Fatalf("macOS Install: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(macRoot, "Apps", "OpenRCT2.app", "Contents", "MacOS", "OpenRCT2")); err != nil {
@@ -202,7 +209,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 	insWin.Client = srv.Client()
 	insWin.GOOS = "windows"
 	insWin.GOARCH = "amd64"
-	if _, err := insWin.Install(t.Context(), ch, false, false); err != nil {
+	if _, err := insWin.Install(t.Context(), ch, InstallOptions{Latest: true}); err != nil {
 		t.Fatalf("Windows Install: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(winRoot, "engine", "data", "g2.dat")); err != nil {
@@ -231,7 +238,10 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 		t.Fatalf("DryRun output missing target: %s", dryOut.String())
 	}
 
+	// Verify pinned-by-default ResolveAsset does not contact GitHub API.
+	apiCalled := false
 	failSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		apiCalled = true
 		http.Error(w, "rate limited", http.StatusForbidden)
 	}))
 	defer failSrv.Close()
@@ -245,14 +255,49 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 	}
 	pinnedCh.Platforms = map[string]catalog.PlatformRecipe{"linux/amd64": pinnedRecipe}
 
-	insFallback := NewInstaller(linuxPaths, &out)
-	insFallback.APIBase = failSrv.URL
-	insFallback.Client = failSrv.Client()
-	insFallback.GOOS = "linux"
-	insFallback.GOARCH = "amd64"
-	tag, dlURL, sum, err := insFallback.ResolveAsset(t.Context(), pinnedCh)
+	insPinned := NewInstaller(linuxPaths, &out)
+	insPinned.APIBase = failSrv.URL
+	insPinned.Client = failSrv.Client()
+	insPinned.GOOS = "linux"
+	insPinned.GOARCH = "amd64"
+	tag, dlURL, sum, err := insPinned.ResolveAsset(t.Context(), pinnedCh, false)
 	if err != nil || tag != "v0.5.7-pinned" || sum != appImageHex || dlURL == "" {
-		t.Fatalf("expected pinned fallback, got (%q, %q, %q, %v)", tag, dlURL, sum, err)
+		t.Fatalf("expected pinned asset, got (%q, %q, %q, %v)", tag, dlURL, sum, err)
+	}
+	if apiCalled {
+		t.Fatal("expected pinned ResolveAsset not to contact GitHub API")
+	}
+
+	// Verify live ResolveAsset fails closed when upstream omits sha256 digest.
+	noDigestSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		rel := GitHubRelease{
+			TagName: "v0.5.8",
+			Assets: []GitHubAsset{
+				{
+					Name:               "OpenRCT2-v0.5.8-linux-x86_64.AppImage",
+					BrowserDownloadURL: srv.URL + "/dl/OpenRCT2.AppImage",
+					Digest:             "",
+				},
+			},
+		}
+		_ = json.NewEncoder(w).Encode(rel)
+	}))
+	defer noDigestSrv.Close()
+	insNoDigest := NewInstaller(linuxPaths, &out)
+	insNoDigest.APIBase = noDigestSrv.URL
+	insNoDigest.Client = noDigestSrv.Client()
+	insNoDigest.GOOS = "linux"
+	insNoDigest.GOARCH = "amd64"
+	if _, _, _, err := insNoDigest.ResolveAsset(t.Context(), pinnedCh, true); err == nil {
+		t.Fatal("expected live ResolveAsset to fail closed when digest is missing")
+	}
+
+	// Verify invalid GitHub repo and non-HTTPS URLs are rejected.
+	if _, err := buildLatestReleaseAPIURL(defaultGitHubAPIBase, "not-a-valid-repo"); err == nil {
+		t.Fatal("expected invalid owner/repo rejected")
+	}
+	if _, err := buildLatestReleaseAPIURL(defaultGitHubAPIBase, "http://example.com/latest"); err == nil {
+		t.Fatal("expected non-https API URL rejected")
 	}
 
 	// Reject Zip-Slip path traversal inside extractZipTreeInRoot.

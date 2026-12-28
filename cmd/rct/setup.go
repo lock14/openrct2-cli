@@ -18,16 +18,58 @@ import (
 	"github.com/lock14/openrct2-cli/internal/rctcfg"
 )
 
+func resolveSetupAddons(cat *catalog.Catalog, spec string) ([]catalog.Addon, error) {
+	trimmed := strings.TrimSpace(spec)
+	lower := strings.ToLower(trimmed)
+	switch lower {
+	case "none":
+		return nil, nil
+	case "", "packs":
+		var packs []catalog.Addon
+		for _, ad := range cat.Addons {
+			if ad.AddonType == catalog.AddonTypeAssetPack {
+				packs = append(packs, ad)
+			}
+		}
+		return packs, nil
+	case "all":
+		return slices.Clone(cat.Addons), nil
+	}
+
+	var selected []catalog.Addon
+	seen := make(map[string]bool)
+	for rawTok := range strings.SplitSeq(trimmed, ",") {
+		tok := strings.TrimSpace(rawTok)
+		if tok == "" {
+			continue
+		}
+		ad := cat.FindAddon(tok)
+		if ad == nil {
+			return nil, fmt.Errorf(
+				"unknown add-on %q in --addons (use packs, all, none, or IDs from 'rct addons list')",
+				tok,
+			)
+		}
+		if !seen[ad.ID] {
+			seen[ad.ID] = true
+			selected = append(selected, *ad)
+		}
+	}
+	return selected, nil
+}
+
 func newSetupCmd() *cobra.Command {
 	var (
-		force          bool
-		channelFlag    string
-		skipAddonsFlag bool
+		force       bool
+		channelFlag string
+		addonsFlag  string
+		fromDirs    []string
+		latestFlag  bool
 	)
 
 	setupCmd := &cobra.Command{
 		Use:          "setup",
-		Short:        "Complete turnkey setup (RCT1 and RCT2 discovery, configs, engine, asset packs, and plugins)",
+		Short:        "Complete 4-step setup (game discovery, configs, portable engine, and official asset packs)",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -45,14 +87,26 @@ func newSetupCmd() *cobra.Command {
 				return err
 			}
 
+			selectedAddons, err := resolveSetupAddons(cat, addonsFlag)
+			if err != nil {
+				return err
+			}
+
 			fmt.Fprintln(out, "============================================================")
 			fmt.Fprintln(out, "  Initiating OpenRCT2 Setup")
 			fmt.Fprintln(out, "============================================================")
 			fmt.Fprintln(out)
 
-			fmt.Fprintln(out, ">>> Step 1/5: Auto-discovering RCT2 and RCT1 game installations...")
-			existingRCT2, existingRCT1 := rctcfg.ReadExistingGamePaths(filepath.Join(paths.OpenRCT2Dir, "config.ini"))
-			roots := gamedata.DefaultSearchRoots(cfg.RCT2Path, cfg.RCT1Path, existingRCT2, existingRCT1)
+			fmt.Fprintln(out, ">>> Step 1/4: Auto-discovering RCT2 and RCT1 game installations...")
+			var roots []string
+			if len(fromDirs) > 0 {
+				roots = gamedata.ExpandSearchRoots(fromDirs)
+			} else {
+				existingRCT2, existingRCT1 := rctcfg.ReadExistingGamePaths(
+					filepath.Join(paths.OpenRCT2Dir, "config.ini"),
+				)
+				roots = gamedata.DefaultSearchRoots(cfg.RCT2Path, cfg.RCT1Path, existingRCT2, existingRCT1)
+			}
 			disc := gamedata.Discover(roots)
 			if disc.RCT2Path != "" {
 				fmt.Fprintf(out, "✓ Found %s at %s\n", disc.RCT2Edition, disc.RCT2Path)
@@ -70,7 +124,7 @@ func newSetupCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Fprintln(out, ">>> Step 2/5: Deploying OpenRCT2 configurations and desktop integration...")
+			fmt.Fprintln(out, ">>> Step 2/4: Deploying OpenRCT2 configurations and desktop integration...")
 			disp := display.Detect()
 			if err := rctcfg.Deploy(paths, rctcfg.DeployOptions{
 				TargetOS:  runtime.GOOS,
@@ -94,9 +148,12 @@ func newSetupCmd() *cobra.Command {
 
 			var failedSteps []string
 
-			fmt.Fprintf(out, ">>> Step 3/5: Installing OpenRCT2 engine (%s channel)...\n", chCfg.ID)
+			fmt.Fprintf(out, ">>> Step 3/4: Installing OpenRCT2 engine (%s channel)...\n", chCfg.ID)
 			engIns := engine.NewInstaller(paths, out)
-			if _, err := engIns.Install(ctx, *chCfg, force, false); err != nil {
+			if _, err := engIns.Install(ctx, *chCfg, engine.InstallOptions{
+				Force:  force,
+				Latest: latestFlag,
+			}); err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
@@ -108,38 +165,18 @@ func newSetupCmd() *cobra.Command {
 				return err
 			}
 
-			if !skipAddonsFlag {
-				var packs, plugins []catalog.Addon
-				for _, ad := range cat.Addons {
-					if ad.AddonType == catalog.AddonTypeAssetPack {
-						packs = append(packs, ad)
-					} else {
-						plugins = append(plugins, ad)
-					}
-				}
-
-				contentIns := content.NewInstaller(paths, force, out)
-
-				fmt.Fprintln(out, ">>> Step 4/5: Installing official OpenRCT2 asset packs...")
-				if err := contentIns.InstallAll(ctx, packs); err != nil {
-					if ctx.Err() != nil {
-						return ctx.Err()
-					}
-					fmt.Fprintf(errOut, "Warning: asset pack installation encountered: %v\n", err)
-					failedSteps = append(failedSteps, "asset packs")
-				}
+			if len(selectedAddons) == 0 {
+				fmt.Fprintln(out, ">>> Step 4/4: Skipping add-ons (--addons none)")
 				fmt.Fprintln(out)
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-
-				fmt.Fprintln(out, ">>> Step 5/5: Installing curated OpenRCT2 JavaScript plugins...")
-				if err := contentIns.InstallAll(ctx, plugins); err != nil {
+			} else {
+				fmt.Fprintf(out, ">>> Step 4/4: Installing selected add-ons (%d)...\n", len(selectedAddons))
+				contentIns := content.NewInstaller(paths, force, out)
+				if err := contentIns.InstallAll(ctx, selectedAddons); err != nil {
 					if ctx.Err() != nil {
 						return ctx.Err()
 					}
-					fmt.Fprintf(errOut, "Warning: plugin installation encountered: %v\n", err)
-					failedSteps = append(failedSteps, "plugins")
+					fmt.Fprintf(errOut, "Warning: add-on installation encountered: %v\n", err)
+					failedSteps = append(failedSteps, "add-ons")
 				}
 				fmt.Fprintln(out)
 			}
@@ -174,10 +211,19 @@ func newSetupCmd() *cobra.Command {
 	setupCmd.Flags().StringVar(
 		&channelFlag, "channel", "", "Engine release channel to install (release or develop)",
 	)
+	setupCmd.Flags().StringVar(
+		&addonsFlag, "addons", "packs",
+		"Add-ons to install (packs, all, none, or comma-separated IDs)",
+	)
+	setupCmd.Flags().StringSliceVar(
+		&fromDirs, "from", nil, "Scan explicit directory roots for RCT2 and RCT1 instead of default storefront paths",
+	)
 	setupCmd.Flags().BoolVar(
-		&skipAddonsFlag, "skip-addons", false, "Skip downloading asset packs and JavaScript plugins",
+		&latestFlag, "latest", false,
+		"Install latest GitHub Release instead of pinned build (fails closed if digest missing)",
 	)
 	registerChannelFlagCompletion(setupCmd, "channel")
+	registerSetupAddonsFlagCompletion(setupCmd, "addons")
 
 	return setupCmd
 }

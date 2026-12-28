@@ -1,8 +1,8 @@
 {
-  "schema_version": 1,
+  "schema-version": 1,
   "kind": "channel",
   "id": "release",
-  "display_name": "OpenRCT2 Stable Release",
+  "display-name": "OpenRCT2 Stable Release",
   "description": "Official tagged OpenRCT2 stable releases",
   "aliases": [
     "stable"

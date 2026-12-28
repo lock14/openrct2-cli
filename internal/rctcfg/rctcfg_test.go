@@ -93,10 +93,14 @@ func TestDeployIdempotenceSyncDiffAndUninstall(t *testing.T) {
 		}
 	}
 
-	// Diff should report in sync
+	// Diff should report in sync.
 	var diffOut bytes.Buffer
-	if err := DiffConfigs(paths, opts.Render, "linux", &diffOut); err != nil {
+	hasDiff, err := DiffConfigs(paths, opts.Render, "linux", &diffOut)
+	if err != nil {
 		t.Fatalf("DiffConfigs: %v", err)
+	}
+	if hasDiff {
+		t.Fatalf("expected hasDiff=false when in sync, got:\n%s", diffOut.String())
 	}
 	if !strings.Contains(diffOut.String(), "in sync with system") {
 		t.Fatalf("expected in sync diff output, got:\n%s", diffOut.String())
@@ -224,5 +228,90 @@ func TestNonForceDeployBackfillsMissingGamePathWithoutClobbering(t *testing.T) {
 	}
 	if _, err := ParseDeployComponent("bogus"); err == nil {
 		t.Fatal("expected ParseDeployComponent error on unknown selector")
+	}
+}
+
+func TestUserOverlaysSaveApplyAndReset(t *testing.T) {
+	t.Parallel()
+	paths := makeTestPaths(t, "linux")
+	opts := DeployOptions{
+		TargetOS:        "linux",
+		Component:       ComponentConfigs,
+		Force:           true,
+		SkipCacheUpdate: true,
+		Render: RenderOptions{
+			Display:    display.BuildInfo(1920, 1080),
+			PlayerName: "Alice",
+			SaveDir:    paths.SaveDir,
+		},
+	}
+
+	var out bytes.Buffer
+	if err := Deploy(paths, opts, &out); err != nil {
+		t.Fatalf("initial Deploy: %v", err)
+	}
+
+	// Modify both live config.ini (including a machine key) and shortcuts.json.
+	iniPath := filepath.Join(paths.OpenRCT2Dir, "config.ini")
+	rawINI, _ := os.ReadFile(iniPath)
+	editedINI := SetINIValues(string(rawINI), "general", map[string]string{
+		"autosave_amount":  "25",
+		"fullscreen_width": "3840",
+	})
+	_ = os.WriteFile(iniPath, []byte(editedINI), 0o644)
+
+	scPath := filepath.Join(paths.OpenRCT2Dir, "shortcuts.json")
+	rawSC, _ := os.ReadFile(scPath)
+	editedSC := strings.Replace(string(rawSC), `"view.scroll.up": "W"`, `"view.scroll.up": "I"`, 1)
+	_ = os.WriteFile(scPath, []byte(editedSC), 0o644)
+
+	// Diff reports drift before saving overlays.
+	hasDiff, err := DiffConfigs(paths, opts.Render, "linux", &out)
+	if err != nil || !hasDiff {
+		t.Fatalf("expected drift before save, got hasDiff=%v err=%v", hasDiff, err)
+	}
+
+	if err := SaveUserConfigs(paths, "all", &out); err != nil {
+		t.Fatalf("SaveUserConfigs: %v", err)
+	}
+
+	// Saved config.ini overlay must exclude machine key fullscreen_width.
+	ovINI, err := os.ReadFile(filepath.Join(paths.UserCfgDir, "config.ini"))
+	if err != nil {
+		t.Fatalf("expected config.ini overlay: %v", err)
+	}
+	if strings.Contains(string(ovINI), "fullscreen_width") {
+		t.Fatalf("machine key leaked into overlay:\n%s", string(ovINI))
+	}
+	if !strings.Contains(string(ovINI), "autosave_amount = 25") {
+		t.Fatalf("expected autosave_amount in overlay:\n%s", string(ovINI))
+	}
+
+	// Force re-deploy must preserve personal overlays.
+	if err := Deploy(paths, opts, &out); err != nil {
+		t.Fatalf("force re-deploy with overlay: %v", err)
+	}
+	afterINI, _ := os.ReadFile(iniPath)
+	if !strings.Contains(string(afterINI), "autosave_amount = 25") {
+		t.Fatalf("expected autosave_amount preserved after --force deploy")
+	}
+	if !strings.Contains(string(afterINI), "fullscreen_width = 1920") {
+		t.Fatalf("expected machine key re-rendered after --force deploy")
+	}
+	afterSC, _ := os.ReadFile(scPath)
+	if !strings.Contains(string(afterSC), `"view.scroll.up": "I"`) {
+		t.Fatalf("expected shortcut override preserved after --force deploy")
+	}
+
+	// Reset overlays and verify files are removed.
+	removed, err := ResetUserConfigs(paths, "all", &out)
+	if err != nil || !removed {
+		t.Fatalf("ResetUserConfigs = (%v, %v), want (true, nil)", removed, err)
+	}
+	if _, err := os.Stat(filepath.Join(paths.UserCfgDir, "config.ini")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal("expected config.ini overlay removed")
+	}
+	if _, err := os.Stat(filepath.Join(paths.UserCfgDir, "shortcuts.json")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal("expected shortcuts.json overlay removed")
 	}
 }

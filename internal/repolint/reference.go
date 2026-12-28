@@ -27,9 +27,9 @@ func ResolveAddonsDocPath(rootDir string) string {
 func GenerateAddonsSection(cat *catalog.Catalog) string {
 	var b strings.Builder
 	b.WriteString(addonsHeading + "\n\n")
-	b.WriteString("`rct setup` verifies each curated asset pack and JavaScript plugin in `catalog/addon.*.json` by\n")
-	b.WriteString("SHA-256 checksum and installs it automatically. ")
-	b.WriteString("Install a single item with `rct addons install <id>`:\n\n")
+	b.WriteString("`rct setup` installs the three official OpenRCT2 Team asset packs by default after SHA-256\n")
+	b.WriteString("verification. Pass `--addons all` to include community plugins during setup, or install\n")
+	b.WriteString("individual items with `rct addons install <id>`:\n\n")
 	b.WriteString("| Add-on | ID | Type | Category | Author | Version | Description |\n")
 	b.WriteString("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n")
 
@@ -57,6 +57,16 @@ func GenerateAddonsSection(cat *catalog.Catalog) string {
 		}
 	}
 	return b.String()
+}
+
+// SyncReferenceDoc loads the curated catalog and synchronizes the add-ons
+// table in docs/reference.md (or README.md) under rootDir.
+func SyncReferenceDoc(rootDir string) error {
+	cat, err := catalog.LoadCurated()
+	if err != nil {
+		return err
+	}
+	return SyncReadme(ResolveAddonsDocPath(rootDir), cat)
 }
 
 // SyncReadme replaces the "## Curated asset packs and plugins" section in

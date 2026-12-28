@@ -27,7 +27,7 @@ type AddonReceipt struct {
 	Version     string   `json:"version,omitempty"`
 	SHA256      string   `json:"sha256,omitempty"`
 	Files       []string `json:"files"`
-	InstalledAt string   `json:"installed_at"`
+	InstalledAt string   `json:"installed-at"`
 }
 
 // LoadAddonReceipts reads the add-on receipt map from path if present.
@@ -115,6 +115,10 @@ func (ins *Installer) InstallAddon(ctx context.Context, addon catalog.Addon) err
 	}
 	if ctx == nil {
 		ctx = context.Background()
+	}
+
+	if addon.Layer == catalog.LayerCurated && strings.TrimSpace(addon.Source.SHA256) == "" {
+		return fmt.Errorf("curated addon %s missing required sha256 digest", addon.ID)
 	}
 
 	if !ins.Force && IsInstalled(ins.Paths.OpenRCT2Dir, addon) {

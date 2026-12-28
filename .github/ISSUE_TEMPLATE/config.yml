@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability reporting
+    url: https://github.com/lock14/openrct2-cli/security/policy
+    about: Report security vulnerabilities privately according to the security policy.

@@ -14,6 +14,8 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
+var reGitHubRepo = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
+
 const (
 	defaultGitHubAPIBase   = "https://api.github.com"
 	maxGitHubReleaseBytes  = 8 << 20
@@ -66,19 +68,29 @@ func isSignatureOrMetadataAsset(name string) bool {
 		strings.HasSuffix(lower, ".sig")
 }
 
-func buildLatestReleaseAPIURL(apiBase, repo string) string {
+func buildLatestReleaseAPIURL(apiBase, repo string) (string, error) {
 	trimmedRepo := strings.TrimSpace(repo)
 	if trimmedRepo == "" {
-		return ""
+		return "", nil
 	}
 	if strings.HasPrefix(trimmedRepo, "http://") || strings.HasPrefix(trimmedRepo, "https://") {
-		return trimmedRepo
+		if err := fsutil.ValidateDownloadURL(trimmedRepo); err != nil {
+			return "", err
+		}
+		return trimmedRepo, nil
+	}
+	if !reGitHubRepo.MatchString(trimmedRepo) {
+		return "", fmt.Errorf("invalid GitHub repository %q (expected owner/repo)", trimmedRepo)
 	}
 	base := strings.TrimRight(strings.TrimSpace(apiBase), "/")
 	if base == "" {
 		base = defaultGitHubAPIBase
 	}
-	return fmt.Sprintf("%s/repos/%s/releases/latest", base, trimmedRepo)
+	apiURL := fmt.Sprintf("%s/repos/%s/releases/latest", base, trimmedRepo)
+	if err := fsutil.ValidateDownloadURL(apiURL); err != nil {
+		return "", err
+	}
+	return apiURL, nil
 }
 
 func fetchLatestRelease(
@@ -86,6 +98,9 @@ func fetchLatestRelease(
 	client *http.Client,
 	apiURL string,
 ) (*GitHubRelease, error) {
+	if err := fsutil.ValidateDownloadURL(apiURL); err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
 	if err != nil {
 		return nil, err

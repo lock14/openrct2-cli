@@ -1,9 +1,9 @@
 {
-  "schema_version": 1,
+  "schema-version": 1,
   "kind": "addon",
   "id": "ride-vehicle-editor",
-  "display_name": "Ride Vehicle Editor",
-  "addon_type": "plugin",
+  "display-name": "Ride Vehicle Editor",
+  "addon-type": "plugin",
   "category": "Rides and track",
   "author": "Basssiiie",
   "version": "v2.2",
@@ -18,7 +18,7 @@
     "url": "https://github.com/Basssiiie/OpenRCT2-RideVehicleEditor/releases/download/v2.2/RideVehicleEditor-v2.2.zip",
     "sha256": "a5c604afe09a9b070b8c42425ce4fd40e0da8475041717a9a8d0d70bff2220ec",
     "mode": "zip",
-    "target_dir": "plugin"
+    "target-dir": "plugin"
   },
   "targets": [
     "plugin/RideVehicleEditor.js"

@@ -1,8 +1,8 @@
 {
-  "schema_version": 1,
+  "schema-version": 1,
   "kind": "channel",
   "id": "develop",
-  "display_name": "OpenRCT2 Develop Channel",
+  "display-name": "OpenRCT2 Develop Channel",
   "description": "Continuous development builds from OpenRCT2/OpenRCT2-binaries",
   "aliases": [
     "dev",

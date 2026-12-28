@@ -19,10 +19,11 @@ const maxDisplayedDiffLines = 20
 var reDesktopExec = regexp.MustCompile(`(?m)^Exec=.*$`)
 
 // DiffConfigs compares live installed files against rendered repository
-// templates.
-func DiffConfigs(paths *config.Paths, opts RenderOptions, targetOS string, out io.Writer) error {
+// templates plus saved personal overlays. It returns true when any compared
+// file differs or is missing on disk.
+func DiffConfigs(paths *config.Paths, opts RenderOptions, targetOS string, out io.Writer) (bool, error) {
 	if paths == nil {
-		return errors.New("nil configuration paths")
+		return false, errors.New("nil configuration paths")
 	}
 	if out == nil {
 		out = os.Stdout
@@ -48,30 +49,48 @@ func DiffConfigs(paths *config.Paths, opts RenderOptions, targetOS string, out i
 		}
 	}
 
-	renderedINI, err := RenderConfigINI(opts)
+	hasDiff := false
+
+	renderedINI, err := RenderConfigINIWithOverlay(paths, opts)
 	if err != nil {
-		return err
+		return false, err
 	}
 	fmt.Fprintln(out, "=== OpenRCT2 config.ini Diff ===")
-	printLineDiff("config.ini", renderedINI, cfgDest, out)
+	if printLineDiff("config.ini", renderedINI, cfgDest, out) {
+		hasDiff = true
+	}
 
-	shortcutsBytes, err := RenderShortcutsJSON()
+	shortcutsBytes, err := RenderShortcutsJSONWithOverlay(paths)
 	if err != nil {
-		return err
+		return false, err
 	}
 	fmt.Fprintln(out, "\n=== OpenRCT2 shortcuts.json Diff ===")
-	printLineDiff("shortcuts.json", string(shortcutsBytes), filepath.Join(paths.OpenRCT2Dir, "shortcuts.json"), out)
+	if printLineDiff(
+		"shortcuts.json",
+		string(shortcutsBytes),
+		filepath.Join(paths.OpenRCT2Dir, "shortcuts.json"),
+		out,
+	) {
+		hasDiff = true
+	}
 
 	if targetOS == "linux" && paths.DesktopDir != "" {
 		renderedDesktop, dErr := RenderDesktopEntry(opts.ExecPath)
 		if dErr != nil {
-			return dErr
+			return false, dErr
 		}
 		fmt.Fprintln(out, "\n=== OpenRCT2.desktop Diff ===")
-		printLineDiff("OpenRCT2.desktop", renderedDesktop, filepath.Join(paths.DesktopDir, "OpenRCT2.desktop"), out)
+		if printLineDiff(
+			"OpenRCT2.desktop",
+			renderedDesktop,
+			filepath.Join(paths.DesktopDir, "OpenRCT2.desktop"),
+			out,
+		) {
+			hasDiff = true
+		}
 	}
 
-	return nil
+	return hasDiff, nil
 }
 
 type diffEdit struct {
@@ -144,18 +163,18 @@ func computeLineDiff(expLines, actLines []string) []diffEdit {
 	return edits
 }
 
-func printLineDiff(title, expected, diskPath string, out io.Writer) {
+func printLineDiff(title, expected, diskPath string, out io.Writer) bool {
 	diskData, err := os.ReadFile(diskPath)
 	if err != nil {
 		fmt.Fprintf(out, "File not installed on disk: %s\n", diskPath)
-		return
+		return true
 	}
 
 	expText := strings.TrimSpace(fsutil.NormalizeLF(expected))
 	actText := strings.TrimSpace(fsutil.NormalizeLF(string(diskData)))
 	if expText == actText {
 		fmt.Fprintf(out, "✓ %s is in sync with system (%s)\n", title, diskPath)
-		return
+		return false
 	}
 
 	edits := computeLineDiff(strings.Split(expText, "\n"), strings.Split(actText, "\n"))
@@ -168,6 +187,7 @@ func printLineDiff(title, expected, diskPath string, out io.Writer) {
 	if len(edits) > maxDisplayedDiffLines {
 		fmt.Fprintf(out, "... and %d more line differences\n", len(edits)-maxDisplayedDiffLines)
 	}
+	return true
 }
 
 func syncTemplateFile(

@@ -28,6 +28,26 @@ func registerAddonTypeFlagCompletion(cmd *cobra.Command, flagName string) {
 	)
 }
 
+func registerSetupAddonsFlagCompletion(cmd *cobra.Command, flagName string) {
+	_ = cmd.RegisterFlagCompletionFunc(
+		flagName,
+		func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
+			completions := []string{
+				"packs\tInstall official asset packs only (default)",
+				"all\tInstall all curated asset packs and plugins",
+				"none\tSkip add-on installation",
+			}
+			paths, _ := loadPathsAndConfig(io.Discard)
+			if cat, err := catalog.LoadLayered(paths.CatalogDir, false); err == nil {
+				for _, ad := range cat.Addons {
+					completions = append(completions, ad.ID+"\t"+ad.EffectiveDisplayName())
+				}
+			}
+			return completions, cobra.ShellCompDirectiveNoFileComp
+		},
+	)
+}
+
 func registerDeployComponentFlagCompletion(cmd *cobra.Command, flagName string) {
 	_ = cmd.RegisterFlagCompletionFunc(
 		flagName,

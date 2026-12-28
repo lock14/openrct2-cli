@@ -21,7 +21,9 @@ func newGamesCmd() *cobra.Command {
 		Aliases: []string{"game", "gamedata"},
 		Short:   "Discover, validate, and link RCT2 and RCT1 base game asset directories",
 		Args:    cobra.NoArgs,
-		RunE:    runGamesStatus,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return runGamesStatus(cmd, false)
+		},
 	}
 
 	gamesCmd.AddCommand(
@@ -33,15 +35,28 @@ func newGamesCmd() *cobra.Command {
 }
 
 func newGamesStatusCmd() *cobra.Command {
-	return &cobra.Command{
+	var asJSON bool
+	statusCmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show configured RCT2 and RCT1 directories and validate required asset files",
 		Args:  cobra.NoArgs,
-		RunE:  runGamesStatus,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return runGamesStatus(cmd, asJSON)
+		},
 	}
+	statusCmd.Flags().BoolVar(&asJSON, "json", false, "Output game status as JSON")
+	return statusCmd
 }
 
-func runGamesStatus(cmd *cobra.Command, _ []string) error {
+type gamesStatusJSON struct {
+	RCT2Path    string `json:"rct2-path,omitempty"`
+	RCT2Edition string `json:"rct2-edition,omitempty"`
+	RCT2Valid   bool   `json:"rct2-valid"`
+	RCT1Path    string `json:"rct1-path,omitempty"`
+	RCT1Valid   bool   `json:"rct1-valid"`
+}
+
+func runGamesStatus(cmd *cobra.Command, asJSON bool) error {
 	out := cmdOut(cmd)
 	errOut := cmdErr(cmd)
 	paths, cfg := loadPathsAndConfig(errOut)
@@ -52,7 +67,20 @@ func runGamesStatus(cmd *cobra.Command, _ []string) error {
 	effRCT2 := cmp.Or(iniRCT2, cfg.RCT2Path)
 	effRCT1 := cmp.Or(iniRCT1, cfg.RCT1Path)
 
-	if edition, ok := gamedata.ValidateRCT2Dir(effRCT2); ok {
+	edition, rct2OK := gamedata.ValidateRCT2Dir(effRCT2)
+	rct1OK := gamedata.ValidateRCT1Dir(effRCT1)
+
+	if asJSON {
+		return writeJSON(out, gamesStatusJSON{
+			RCT2Path:    effRCT2,
+			RCT2Edition: edition,
+			RCT2Valid:   rct2OK,
+			RCT1Path:    effRCT1,
+			RCT1Valid:   rct1OK,
+		})
+	}
+
+	if rct2OK {
 		fmt.Fprintf(out, "RCT2 (game_path): [✓ Valid]   %s (%s)\n", effRCT2, edition)
 	} else if effRCT2 != "" {
 		fmt.Fprintf(out, "RCT2 (game_path): [✗ Invalid] %s (missing Data/g1.dat)\n", effRCT2)
@@ -60,7 +88,7 @@ func runGamesStatus(cmd *cobra.Command, _ []string) error {
 		fmt.Fprintln(out, "RCT2 (game_path): [✗ Missing] (run 'rct games scan' or 'rct games set --rct2 <dir>')")
 	}
 
-	if gamedata.ValidateRCT1Dir(effRCT1) {
+	if rct1OK {
 		fmt.Fprintf(out, "RCT1 (rct1_path): [✓ Valid]   %s\n", effRCT1)
 	} else if effRCT1 != "" {
 		fmt.Fprintf(out, "RCT1 (rct1_path): [✗ Invalid] %s (missing Data/csg1.dat)\n", effRCT1)
@@ -73,22 +101,26 @@ func runGamesStatus(cmd *cobra.Command, _ []string) error {
 
 func newGamesScanCmd() *cobra.Command {
 	var (
-		extraRoots []string
-		dryRun     bool
+		fromDirs []string
+		dryRun   bool
 	)
 	scanCmd := &cobra.Command{
 		Use:   "scan",
-		Short: "Scan Steam, GOG, Wine, and local libraries for RCT2 and RCT1 installations",
+		Short: "Scan Steam, GOG, Wine, Heroic, Lutris, Bottles, and local libraries for RCT2 and RCT1",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			out := cmdOut(cmd)
 			errOut := cmdErr(cmd)
 			paths, cfg := loadPathsAndConfig(errOut)
 
-			iniRCT2, iniRCT1 := rctcfg.ReadExistingGamePaths(filepath.Join(paths.OpenRCT2Dir, "config.ini"))
-			hints := append(slices.Clone(extraRoots), cfg.RCT2Path, cfg.RCT1Path, iniRCT2, iniRCT1)
-
-			roots := gamedata.DefaultSearchRoots(hints...)
+			var roots []string
+			if len(fromDirs) > 0 {
+				roots = gamedata.ExpandSearchRoots(fromDirs)
+			} else {
+				iniRCT2, iniRCT1 := rctcfg.ReadExistingGamePaths(filepath.Join(paths.OpenRCT2Dir, "config.ini"))
+				hints := slices.Clone([]string{cfg.RCT2Path, cfg.RCT1Path, iniRCT2, iniRCT1})
+				roots = gamedata.DefaultSearchRoots(hints...)
+			}
 			res := gamedata.Discover(roots)
 
 			if res.RCT2Path == "" && res.RCT1Path == "" {
@@ -110,7 +142,9 @@ func newGamesScanCmd() *cobra.Command {
 			return rctcfg.UpdateConfigGamePaths(paths, res.RCT2Path, res.RCT1Path, out)
 		},
 	}
-	scanCmd.Flags().StringSliceVar(&extraRoots, "root", nil, "Additional search root directory to scan")
+	scanCmd.Flags().StringSliceVar(
+		&fromDirs, "from", nil, "Scan explicit directory roots instead of default storefront paths",
+	)
 	scanCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Report discovered paths without modifying config.ini")
 	return scanCmd
 }

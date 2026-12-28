@@ -1,0 +1,49 @@
+name: Feature request
+description: Propose a new add-on, channel improvement, CLI feature, or configuration default
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature category
+      options:
+        - "New curated add-on (catalog/addon.*.json)"
+        - "CLI feature (cmd/rct)"
+        - "Engine installer or channel management"
+        - "Base game asset discovery"
+        - "OpenRCT2 configuration defaults or overlays"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Workflow limitation, missing plugin or asset pack, or platform issue this proposal addresses.
+      placeholder: Describe the workflow problem or use case...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution and implementation details
+      description: >-
+        Describe the proposed CLI behavior, schema changes, or add-on details (name, type, homepage, release URL, and
+        SHA-256 digest).
+      placeholder: |
+        Add-on name: ...
+        Type: plugin or assetpack
+        Download URL: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Alternative approaches or workarounds evaluated.
+    validations:
+      required: false

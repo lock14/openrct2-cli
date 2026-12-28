@@ -8,8 +8,8 @@ type Receipt struct {
 	Channel     string `json:"channel"`
 	Tag         string `json:"tag"`
 	SHA256      string `json:"sha256,omitempty"`
-	BinaryPath  string `json:"binary_path"`
-	InstalledAt string `json:"installed_at"`
+	BinaryPath  string `json:"binary-path"`
+	InstalledAt string `json:"installed-at"`
 }
 
 // LoadReceipt reads the engine installation receipt from path if present.

@@ -21,12 +21,12 @@ const ChannelDevelop = "develop"
 // Canonical persistent configuration key names in <ConfigDir>/config.json.
 const (
 	KeyChannel     = "channel"
-	KeyOpenRCT2Dir = "openrct2_dir"
-	KeyBinDir      = "bin_dir"
-	KeyEngineDir   = "engine_dir"
-	KeyAppsDir     = "apps_dir"
-	KeyRCT2Path    = "rct2_path"
-	KeyRCT1Path    = "rct1_path"
+	KeyOpenRCT2Dir = "openrct2-dir"
+	KeyBinDir      = "bin-dir"
+	KeyEngineDir   = "engine-dir"
+	KeyAppsDir     = "apps-dir"
+	KeyRCT2Path    = "rct2-path"
+	KeyRCT1Path    = "rct1-path"
 )
 
 var orderedConfigKeys = []string{
@@ -53,12 +53,12 @@ var knownConfigKeys = map[string]bool{
 // <ConfigDir>/config.json.
 type AppConfig struct {
 	Channel     string `json:"channel,omitempty"`
-	OpenRCT2Dir string `json:"openrct2_dir,omitempty"`
-	BinDir      string `json:"bin_dir,omitempty"`
-	EngineDir   string `json:"engine_dir,omitempty"`
-	AppsDir     string `json:"apps_dir,omitempty"`
-	RCT2Path    string `json:"rct2_path,omitempty"`
-	RCT1Path    string `json:"rct1_path,omitempty"`
+	OpenRCT2Dir string `json:"openrct2-dir,omitempty"`
+	BinDir      string `json:"bin-dir,omitempty"`
+	EngineDir   string `json:"engine-dir,omitempty"`
+	AppsDir     string `json:"apps-dir,omitempty"`
+	RCT2Path    string `json:"rct2-path,omitempty"`
+	RCT1Path    string `json:"rct1-path,omitempty"`
 
 	extra map[string]json.RawMessage
 }
@@ -68,10 +68,10 @@ func ValidKeys() []string {
 	return slices.Clone(orderedConfigKeys)
 }
 
-// NormalizeKey normalizes raw (accepting hyphenated or underscored forms) and
-// validates that it names a supported CLI configuration key.
+// NormalizeKey normalizes raw to lowercase and validates that it names a
+// supported kebab-case CLI configuration key.
 func NormalizeKey(raw string) (string, error) {
-	norm := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(raw)), "-", "_")
+	norm := strings.ToLower(strings.TrimSpace(raw))
 	if knownConfigKeys[norm] {
 		return norm, nil
 	}
