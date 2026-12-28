@@ -2,9 +2,13 @@
 
 ## Commands and workflow
 
-- **Verify before completion**: Run `make check` to execute `format-check`, `tidy-check`, `lint` (`go vet`, `revive`,
-  and `desktop-file-validate`), `docs-lint` (`go run ./cmd/rct-dev lint .` plus optional `tw-lint`), race-enabled
-  unit tests (`-race -shuffle=on`), and the personal path audit. Run `govulncheck ./...` when installed.
+- **Verify before completion**: Run `make check` to execute `format-check`, `tidy-check`, `lint` (cross-OS `go vet` for
+  `linux`, `darwin`, and `windows`, plus `revive` and `desktop-file-validate`), `docs-lint` (`go run ./cmd/rct-dev lint
+  .` plus optional `tw-lint`), race-enabled unit tests (`-race -shuffle=on`), and the personal path audit. Run
+  `govulncheck ./...` when installed.
+- **Cross-platform test hygiene**: Compare resolved filesystem paths in tests via `os.SameFile` rather than raw string
+  equality against `t.TempDir()`, and exercise symlinked root directories in path-discovery and archive-extraction tests
+  so macOS (`/var` to `/private/var`) and Windows (`8.3` short path and case-insensitive NTFS) mismatches fail locally.
 - **Catalog and template maintenance**: After editing `catalog/*.json`, run `make build-docs` (`go run ./cmd/rct-dev
   build .`) to synchronize `docs/reference.md`. Use `go run ./cmd/rct-dev cfg sync` for template reverse-syncing.
 - **Pure headless CLI**: Keep `openrct2-cli` free of TUI dependencies. `github.com/spf13/cobra` is the sole direct

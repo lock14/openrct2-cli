@@ -16,7 +16,7 @@ help:
 	@echo "  make install      - Install binary to $(PREFIX)/rct"
 	@echo "  make test         - Run full Go test suite with -race and -shuffle=on"
 	@echo "  make bench        - Run performance benchmarks with allocation tracking"
-	@echo "  make lint         - Run go vet, revive, and desktop-file-validate"
+	@echo "  make lint         - Run cross-OS go vet, revive, and desktop-file-validate"
 	@echo "  make docs-lint    - Run rct-dev lint and optional tw-lint docs verification"
 	@echo "  make build-docs   - Regenerate docs/reference.md add-ons table from catalog/*.json"
 	@echo "  make format       - Run gofmt -s to format all Go source files"
@@ -51,8 +51,10 @@ tidy:
 	@go mod download
 
 lint:
-	@echo "Running go vet..."
-	@go vet ./...
+	@echo "Running cross-OS go vet..."
+	@GOOS=linux GOARCH=amd64 go vet ./...
+	@GOOS=darwin GOARCH=arm64 go vet ./...
+	@GOOS=windows GOARCH=amd64 go vet ./...
 	@if command -v revive >/dev/null 2>&1; then \
 		echo "Running revive..."; \
 		revive -config revive.toml -formatter friendly -set_exit_status ./...; \

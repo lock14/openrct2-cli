@@ -220,3 +220,73 @@ func TestUserGamesDirsDiscovery(t *testing.T) {
 		})
 	}
 }
+
+func TestSymlinkedRootParity(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink simulation test runs on unix")
+	}
+	t.Parallel()
+
+	// Simulate macOS /var -> /private/var symlinked temp roots locally.
+	parent := t.TempDir()
+	realRoot := filepath.Join(parent, "real")
+	linkRoot := filepath.Join(parent, "alias")
+	if err := os.MkdirAll(realRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(realRoot, linkRoot); err != nil {
+		t.Fatal(err)
+	}
+
+	steamReal := filepath.Join(realRoot, "Steam")
+	steamLink := filepath.Join(linkRoot, "Steam")
+	secLibReal := filepath.Join(realRoot, "SecondaryLib")
+	secCommonReal := filepath.Join(secLibReal, "steamapps", "common")
+	_ = os.MkdirAll(filepath.Join(steamReal, "steamapps", "common"), 0o755)
+	_ = os.MkdirAll(secCommonReal, 0o755)
+
+	vdfPath := filepath.Join(steamReal, "steamapps", "libraryfolders.vdf")
+	vdfBody := "\"libraryfolders\"\n{\n  \"0\"\n  {\n    \"path\" \"" +
+		filepath.Join(linkRoot, "SecondaryLib") + "\"\n  }\n}\n"
+	if err := os.WriteFile(vdfPath, []byte(vdfBody), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	expanded := ExpandSearchRoots([]string{steamLink})
+	foundSec := false
+	for _, r := range expanded {
+		if sameDir(r, secCommonReal) {
+			foundSec = true
+		}
+	}
+	if !foundSec {
+		t.Fatalf("ExpandSearchRoots via symlinked root missing %s: %v", secCommonReal, expanded)
+	}
+
+	// Verify user games/ discovery through a symlinked home directory.
+	homeLink := filepath.Join(linkRoot, "home")
+	rct2Real := filepath.Join(realRoot, "home", ".local", "share", "games", "rct2")
+	rct1Real := filepath.Join(realRoot, "home", ".local", "share", "games", "rct1")
+	_ = os.MkdirAll(filepath.Join(rct2Real, "Data"), 0o755)
+	_ = os.MkdirAll(filepath.Join(rct2Real, "ObjData"), 0o755)
+	_ = os.WriteFile(filepath.Join(rct2Real, "Data", "g1.dat"), []byte("g1"), 0o644)
+	_ = os.MkdirAll(filepath.Join(rct1Real, "Data"), 0o755)
+	_ = os.MkdirAll(filepath.Join(rct1Real, "Scenarios"), 0o755)
+	_ = os.WriteFile(filepath.Join(rct1Real, "Data", "csg1.dat"), []byte("csg1"), 0o644)
+
+	roots := SearchRootsForOS("linux", homeLink)
+	res := Discover(roots)
+	if !sameDir(res.RCT2Path, rct2Real) {
+		t.Fatalf("symlinked Discover RCT2Path = %q, want same dir as %q", res.RCT2Path, rct2Real)
+	}
+	if !sameDir(res.RCT1Path, rct1Real) {
+		t.Fatalf("symlinked Discover RCT1Path = %q, want same dir as %q", res.RCT1Path, rct1Real)
+	}
+
+	// Verify deduplicateExistingDirs + pruneNestedDirs collapses mixed
+	// symlinked/real parent-child pairs (matching ExpandSearchRoots).
+	pruned := pruneNestedDirs(deduplicateExistingDirs([]string{realRoot, filepath.Join(linkRoot, "home")}))
+	if len(pruned) != 1 || !sameDir(pruned[0], realRoot) {
+		t.Fatalf("pruneNestedDirs(real, symlink child) = %v, want [%s]", pruned, realRoot)
+	}
+}

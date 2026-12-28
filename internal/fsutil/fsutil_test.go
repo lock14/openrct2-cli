@@ -355,3 +355,55 @@ func TestValidateDownloadURLAndRedirectDowngrade(t *testing.T) {
 		t.Fatal("expected HTTPS-to-HTTP redirect downgrade to be rejected")
 	}
 }
+
+func TestExtractZipSymlinkedDestRoot(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink simulation test runs on unix")
+	}
+	t.Parallel()
+
+	// Simulate macOS /var -> /private/var symlinked destination roots.
+	parent := t.TempDir()
+	realDest := filepath.Join(parent, "real-dest")
+	linkDest := filepath.Join(parent, "alias-dest")
+	if err := os.MkdirAll(realDest, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(realDest, linkDest); err != nil {
+		t.Fatal(err)
+	}
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.Create("OpenRCT2.app/Contents/Frameworks/libA.1.dylib")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write([]byte("dylib"))
+	hdr := &zip.FileHeader{Name: "OpenRCT2.app/Contents/Frameworks/libA.dylib"}
+	hdr.SetMode(os.ModeSymlink | 0o777)
+	sw, err := zw.CreateHeader(hdr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = sw.Write([]byte("libA.1.dylib"))
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	zipPath := filepath.Join(parent, "bundle.zip")
+	if err := os.WriteFile(zipPath, buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	extracted, err := ExtractZip(zipPath, linkDest, ExtractZipOptions{
+		StripPrefix:         "OpenRCT2.app/",
+		AllowBundleSymlinks: true,
+	})
+	if err != nil {
+		t.Fatalf("ExtractZip into symlinked destRoot failed: %v", err)
+	}
+	if len(extracted) != 2 {
+		t.Fatalf("extracted = %v, want 2 entries", extracted)
+	}
+}

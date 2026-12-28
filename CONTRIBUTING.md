@@ -25,7 +25,7 @@ make check
 | `make install` | Builds and copies `rct` into `$(PREFIX)` (`~/.local/bin` by default) |
 | `make test` | Runs all unit tests with `-race` and `-shuffle=on` |
 | `make bench` | Runs Go benchmarks with `-benchmem` allocation tracking |
-| `make lint` | Runs `go vet`, `revive`, and `desktop-file-validate` |
+| `make lint` | Runs cross-OS `go vet` (`linux`, `darwin`, `windows`), `revive`, and `desktop-file-validate` |
 | `make docs-lint` | Runs `go run ./cmd/rct-dev lint .` and optional `tw-lint docs .` |
 | `make build-docs` | Regenerates the curated add-ons table in `docs/reference.md` from `catalog/*.json` |
 | `make format` | Formats all Go source files with `gofmt -s -w .` |
@@ -120,6 +120,8 @@ make check
 - Write command output through `cmd.OutOrStdout()` and diagnostics through `cmd.ErrOrStderr()`.
 - Route downloads through `fsutil.DownloadVerifiedContext` and ZIP extraction through `fsutil.ExtractZip` or
   `fsutil.ExtractZipFiles`.
+- Compare resolved filesystem paths in tests with `os.SameFile` rather than raw string equality against `t.TempDir()`,
+  and cover symlinked roots in discovery and archive tests so macOS and Windows path quirks fail locally on Linux.
 
 ## Pull request checklist
 
