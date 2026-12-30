@@ -7,8 +7,9 @@ layout, curated catalog conventions, maintainer tooling (`rct-dev`), and the loc
 
 - Go 1.27 or newer, verified with `go version`.
 - GNU Make for optional convenience targets on Linux and macOS.
-- `revive` for static analysis, installed with `go install github.com/mgechev/revive@v1.18.0` and enforced in CI.
+- `golangci-lint` v2 for static analysis, configured in `.golangci.yml` (with `revive` fallback when absent).
 - `desktop-file-validate` on Linux, provided by `desktop-file-utils` and enforced in CI.
+- `govulncheck` (optional locally, enforced in CI) and `gremlins` (optional for selective mutation testing).
 
 ## Building and testing locally
 
@@ -25,7 +26,7 @@ make check
 | `make install` | Builds and copies `rct` into `$(PREFIX)` (`~/.local/bin` by default) |
 | `make test` | Runs all unit tests with `-race` and `-shuffle=on` |
 | `make bench` | Runs Go benchmarks with `-benchmem` allocation tracking |
-| `make lint` | Runs cross-OS `go vet` (`linux`, `darwin`, `windows`), `revive`, and `desktop-file-validate` |
+| `make lint` | Runs cross-OS `go vet` (`linux`, `darwin`, `windows`), `golangci-lint` (or `revive`), and `desktop-file-validate` |
 | `make docs-lint` | Runs `go run ./cmd/rct-dev lint .` and optional `tw-lint docs .` |
 | `make build-docs` | Regenerates the curated add-ons table in `docs/reference.md` from `catalog/*.json` |
 | `make format` | Formats all Go source files with `gofmt -s -w .` |
@@ -53,7 +54,7 @@ make check
 | `internal/content/` | SHA-256-verified asset pack and plugin installer and uninstaller |
 | `internal/display/` | Native display resolution detection and HiDPI `window_scale` calculation |
 | `internal/engine/` | Pinned-default and fail-closed live GitHub Releases installer, extractor, receipts, and launcher |
-| `internal/fsutil/` | Atomic writes, backups, `CleanRel`, `SafeJoin`, `os.OpenRoot` ZIP extraction, verified HTTPS downloads |
+| `internal/fsutil/` | Atomic writes, backups, `CleanRel`, `SafeJoin`, ZIP extraction, and verified HTTPS downloads |
 | `internal/gamedata/` | Bounded VDF parser, cross-platform storefront discovery, and RCT1/RCT2 validators |
 | `internal/rctcfg/` | Deterministic INI editor, portable `rctcfg/` overlays, FreeDesktop deployer, diff, and sanitizer |
 | `internal/repolint/` | Catalog, template, docs, frontmatter, import-boundary, and `docs/reference.md` parity linter |
@@ -111,8 +112,14 @@ make check
 
 ## Coding standards
 
-- Keep Go source lines and Markdown lines at or below 120 columns (`revive.toml` and `.tw-lint.yaml`), and wrap Go
-  comments at 80 columns.
+- Keep Go source lines and Markdown lines at or below 120 columns (`.golangci.yml`, `revive.toml`, and `.tw-lint.yaml`),
+  and wrap Go comments at 80 columns.
+- Maintain native `Fuzz*` suites for parsers and containment invariants (`fsutil`, `rctcfg`, `gamedata`, and `catalog`).
+  Run `gremlins` selectively on high-risk packages (`fsutil`, `content`), and stop clean-room audits once Critical and
+  High findings reach zero.
+- Release tags run a `verify` job (SemVer check, `go mod verify`, `gofmt`, `go mod tidy`, cross-OS `go vet`, `rct-dev
+  lint`, `golangci-lint`, race-enabled tests, and `govulncheck`) before GoReleaser attaches Syft SPDX SBOMs and
+  `actions/attest` provenance.
 - Document every exported Go symbol with a complete sentence starting with the symbol name.
 - Keep `github.com/spf13/cobra` as the sole direct runtime Go dependency (`github.com/spf13/pflag` is direct for doc
   parity tests).
@@ -128,6 +135,6 @@ make check
 1. Run `make build-docs` if you modified `catalog/*.json`.
 2. Run `make check` and confirm formatting, tidy, static analysis, `docs-lint`, race-enabled tests, and path audits
    pass.
-3. Update `README.md`, `docs/`, `skills/openrct2-cli/SKILL.md`, `CONTRIBUTING.md`, `AGENTS.md`, `.agents/rules/`, and
-   `llms.txt` in the same pull request whenever CLI behavior changes.
+3. Update `README.md`, `docs/`, `skills/openrct2-cli/SKILL.md`, and `CONTRIBUTING.md` in the same pull request whenever
+   CLI behavior changes. Keep `AGENTS.md`, `.agents/rules/`, and `llms.txt` in sync too.
 4. Structure your PR description under `## Summary` and `## Verification` matching `.github/PULL_REQUEST_TEMPLATE.md`.

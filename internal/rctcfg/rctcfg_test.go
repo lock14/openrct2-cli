@@ -315,3 +315,103 @@ func TestUserOverlaysSaveApplyAndReset(t *testing.T) {
 		t.Fatal("expected shortcuts.json overlay removed")
 	}
 }
+
+func TestUserOverlayTargetsClearAndUninstallPreservation(t *testing.T) {
+	t.Parallel()
+	paths := makeTestPaths(t, "linux")
+	var out bytes.Buffer
+
+	if err := SaveUserConfigs(paths, "invalid", &out); err == nil {
+		t.Fatal("expected error for unknown SaveUserConfigs target")
+	}
+	if _, err := ResetUserConfigs(paths, "invalid", &out); err == nil {
+		t.Fatal("expected error for unknown ResetUserConfigs target")
+	}
+
+	// Reset on empty overlay directory reports nothing removed.
+	removed, err := ResetUserConfigs(paths, "all", &out)
+	if err != nil || removed {
+		t.Fatalf("ResetUserConfigs(empty) = (%v, %v), want (false, nil)", removed, err)
+	}
+
+	opts := DeployOptions{
+		TargetOS:        "linux",
+		Component:       ComponentConfigs,
+		Force:           true,
+		SkipCacheUpdate: true,
+		Render: RenderOptions{
+			Display:    display.BuildInfo(1920, 1080),
+			PlayerName: "Alice",
+			SaveDir:    paths.SaveDir,
+		},
+	}
+	if err := Deploy(paths, opts, &out); err != nil {
+		t.Fatalf("Deploy: %v", err)
+	}
+
+	// Single target save for "config" with 1 changed key checks singular output.
+	iniPath := filepath.Join(paths.OpenRCT2Dir, "config.ini")
+	baseINI, _ := os.ReadFile(iniPath)
+	oneKeyINI := SetINIValues(string(baseINI), "general", map[string]string{"autosave_amount": "12"})
+	_ = os.WriteFile(iniPath, []byte(oneKeyINI), 0o644)
+
+	out.Reset()
+	if err := SaveUserConfigs(paths, "config", &out); err != nil {
+		t.Fatalf("SaveUserConfigs(config): %v", err)
+	}
+	if !strings.Contains(out.String(), "1 config.ini override key") {
+		t.Fatalf("expected singular key output, got %q", out.String())
+	}
+
+	// Restore defaults and re-save config to clear the overlay file.
+	_ = os.WriteFile(iniPath, baseINI, 0o644)
+	out.Reset()
+	if err := SaveUserConfigs(paths, "config", &out); err != nil {
+		t.Fatalf("SaveUserConfigs(config clear): %v", err)
+	}
+	if !strings.Contains(out.String(), "Cleared") {
+		t.Fatalf("expected cleared overlay message, got %q", out.String())
+	}
+
+	// Single target save for "shortcuts" with 2 changed bindings checks plural output.
+	scPath := filepath.Join(paths.OpenRCT2Dir, "shortcuts.json")
+	baseSC, _ := os.ReadFile(scPath)
+	twoKeySC := strings.Replace(string(baseSC), `"view.scroll.up": "W"`, `"view.scroll.up": "I"`, 1)
+	twoKeySC = strings.Replace(twoKeySC, `"view.scroll.down": "S"`, `"view.scroll.down": "K"`, 1)
+	_ = os.WriteFile(scPath, []byte(twoKeySC), 0o644)
+
+	out.Reset()
+	if err := SaveUserConfigs(paths, "shortcuts", &out); err != nil {
+		t.Fatalf("SaveUserConfigs(shortcuts): %v", err)
+	}
+	if !strings.Contains(out.String(), "2 shortcuts.json override bindings") {
+		t.Fatalf("expected plural bindings output, got %q", out.String())
+	}
+
+	// Verify Uninstall removes configs/shortcuts + .bak.* while preserving user dirs.
+	for _, sub := range []string{"save", "scenario", "track", "screenshot"} {
+		d := filepath.Join(paths.OpenRCT2Dir, sub)
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "keep.dat"), []byte("keep"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bakFile := iniPath + ".bak.20260101000001"
+	_ = os.WriteFile(bakFile, []byte("bak"), 0o644)
+
+	if err := Uninstall(paths, "linux", &out); err != nil {
+		t.Fatalf("Uninstall: %v", err)
+	}
+	for _, rm := range []string{iniPath, scPath, bakFile} {
+		if _, err := os.Stat(rm); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("expected %s removed by Uninstall", rm)
+		}
+	}
+	for _, sub := range []string{"save", "scenario", "track", "screenshot"} {
+		if _, err := os.Stat(filepath.Join(paths.OpenRCT2Dir, sub, "keep.dat")); err != nil {
+			t.Errorf("expected %s/keep.dat preserved by Uninstall: %v", sub, err)
+		}
+	}
+}

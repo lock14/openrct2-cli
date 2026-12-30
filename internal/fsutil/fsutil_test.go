@@ -407,3 +407,236 @@ func TestExtractZipSymlinkedDestRoot(t *testing.T) {
 		t.Fatalf("extracted = %v, want 2 entries", extracted)
 	}
 }
+
+func TestCleanRelAndSafeJoinEdgeCases(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+
+	invalid := []string{
+		"\x00foo.js",
+		"CON.js",
+		"C:",
+		"foo:bar",
+		"a//b",
+		".",
+		"..",
+		"sub/.",
+		"sub/..",
+		"aux.txt",
+		"lpt1",
+	}
+	for _, rel := range invalid {
+		if got, err := CleanRel(rel); err == nil {
+			t.Errorf("CleanRel(%q) = %q, expected error", rel, got)
+		}
+		if got, err := SafeJoin(root, rel); err == nil {
+			t.Errorf("SafeJoin(%q) = %q, expected error", rel, got)
+		}
+	}
+	if _, err := SafeJoin("   ", "ok.js"); err == nil {
+		t.Fatal("expected error for blank root directory")
+	}
+}
+
+func TestSafeHTTPClientAndDownloadEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	if !isLoopbackHost("localhost") {
+		t.Fatal("expected localhost to be loopback")
+	}
+	if !isLoopbackHost("127.0.0.1") || !isLoopbackHost("::1") {
+		t.Fatal("expected loopback IPs to be recognized")
+	}
+	if isLoopbackHost("8.8.8.8") || isLoopbackHost("example.com") {
+		t.Fatal("expected non-loopback host rejected")
+	}
+
+	safe := NewSafeHTTPClient(nil, 0)
+	httpsA, _ := http.NewRequest(http.MethodGet, "https://example.com/a", nil)
+	httpsB, _ := http.NewRequest(http.MethodGet, "https://example.com/b", nil)
+	if err := safe.CheckRedirect(httpsB, []*http.Request{httpsA}); err != nil {
+		t.Fatalf("https->https redirect rejected: %v", err)
+	}
+
+	httpA, _ := http.NewRequest(http.MethodGet, "http://127.0.0.1/a", nil)
+	httpB, _ := http.NewRequest(http.MethodGet, "http://127.0.0.1/b", nil)
+	if err := safe.CheckRedirect(httpB, []*http.Request{httpA}); err != nil {
+		t.Fatalf("http->http loopback redirect rejected: %v", err)
+	}
+
+	via9 := make([]*http.Request, 9)
+	for i := range via9 {
+		via9[i] = httpsA
+	}
+	if err := safe.CheckRedirect(httpsB, via9); err != nil {
+		t.Fatalf("9 redirects should be allowed: %v", err)
+	}
+	via10 := append(via9, httpsA)
+	if err := safe.CheckRedirect(httpsB, via10); err == nil {
+		t.Fatal("expected 10th redirect to be rejected")
+	}
+
+	payload := []byte("ok-body")
+	sumArr := sha256.Sum256(payload)
+	validSum := hex.EncodeToString(sumArr[:])
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/404" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(payload)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "dl.bin")
+	if _, err := DownloadVerifiedContext(t.Context(), nil, srv.URL, "", "", 0o644); err == nil {
+		t.Fatal("expected error for empty targetPath")
+	}
+	if _, err := DownloadVerifiedContext(t.Context(), srv.Client(), srv.URL+"/404", dest, "", 0o644); err == nil {
+		t.Fatal("expected error for HTTP 404")
+	}
+	if _, err := DownloadVerifiedContext(t.Context(), srv.Client(), srv.URL, dest, "zzzz", 0o644); err == nil {
+		t.Fatal("expected error for invalid sha256 hex")
+	}
+	if _, err := DownloadVerifiedContext(
+		t.Context(),
+		srv.Client(),
+		srv.URL,
+		dest,
+		strings.Repeat("0", 64),
+		0o644,
+	); err == nil {
+		t.Fatal("expected error for mismatched sha256")
+	}
+	// Pass nil client and nil context to exercise default fallbacks.
+	//nolint:staticcheck // Deliberately testing nil context fallback.
+	n, err := DownloadVerifiedContext(nil, nil, srv.URL, dest, validSum, 0o644)
+	if err != nil || n != int64(len(payload)) {
+		t.Fatalf("DownloadVerifiedContext(nil, nil) = (%d, %v), want (%d, nil)", n, err, len(payload))
+	}
+}
+
+func TestWriteLimitedReaderAndPruneBackupsBoundaries(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+
+	if _, _, err := WriteLimitedReaderAtomic("", strings.NewReader("abc"), 10, 0o644); err == nil {
+		t.Fatal("expected error for empty path")
+	}
+
+	exact := filepath.Join(dir, "exact.bin")
+	n, _, err := WriteLimitedReaderAtomic(exact, strings.NewReader("1234"), 4, 0o644)
+	if err != nil || n != 4 {
+		t.Fatalf("exact limit write = (%d, %v), want (4, nil)", n, err)
+	}
+	over := filepath.Join(dir, "over.bin")
+	if _, _, err := WriteLimitedReaderAtomic(over, strings.NewReader("12345"), 4, 0o644); err == nil {
+		t.Fatal("expected error for limit+1 payload")
+	}
+
+	// Verify pruneBackups ignores directories and sorts sequence numbers numerically.
+	target := filepath.Join(dir, "cfg.ini")
+	if err := os.WriteFile(target, []byte("cur"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dirBackup := target + ".bak.20260101000000"
+	if err := os.Mkdir(dirBackup, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		"cfg.ini.bak.20260101000001",
+		"cfg.ini.bak.20260101000001-2",
+		"cfg.ini.bak.20260101000001-3",
+		"cfg.ini.bak.20260101000001-9",
+		"cfg.ini.bak.20260101000001-10",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pruneBackups(target, 3)
+
+	if _, err := os.Stat(dirBackup); err != nil {
+		t.Fatalf("expected backup directory preserved: %v", err)
+	}
+	for _, gone := range []string{"cfg.ini.bak.20260101000001", "cfg.ini.bak.20260101000001-2"} {
+		if _, err := os.Stat(filepath.Join(dir, gone)); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("expected old backup %s pruned", gone)
+		}
+	}
+	for _, kept := range []string{
+		"cfg.ini.bak.20260101000001-3",
+		"cfg.ini.bak.20260101000001-9",
+		"cfg.ini.bak.20260101000001-10",
+	} {
+		if _, err := os.Stat(filepath.Join(dir, kept)); err != nil {
+			t.Errorf("expected recent backup %s kept: %v", kept, err)
+		}
+	}
+}
+
+func TestExtractZipExactLimitsAndUnsafeSymlinks(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, name := range []string{"a.txt", "b.txt"} {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte("12345"))
+	}
+	_ = zw.Close()
+
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := ExtractZipFiles(zr.File, t.TempDir(), ExtractZipOptions{
+		MaxEntries:    2,
+		MaxFileBytes:  5,
+		MaxTotalBytes: 10,
+	})
+	if err != nil || len(files) != 2 {
+		t.Fatalf("exact limits ExtractZipFiles = (%v, %v), want 2 files", files, err)
+	}
+	if _, err := ExtractZipFiles(zr.File, t.TempDir(), ExtractZipOptions{
+		MaxEntries:    2,
+		MaxFileBytes:  4,
+		MaxTotalBytes: 10,
+	}); err == nil {
+		t.Fatal("expected error when file exceeds MaxFileBytes by 1")
+	}
+
+	if runtime.GOOS == "windows" {
+		return
+	}
+	badTargets := []string{
+		"",
+		"/etc/passwd",
+		`\Windows\System32`,
+		"bad\x00target",
+		`C:\escape`,
+	}
+	for _, tgt := range badTargets {
+		var sb bytes.Buffer
+		szw := zip.NewWriter(&sb)
+		hdr := &zip.FileHeader{Name: "link"}
+		hdr.SetMode(os.ModeSymlink | 0o777)
+		sw, _ := szw.CreateHeader(hdr)
+		_, _ = sw.Write([]byte(tgt))
+		_ = szw.Close()
+		szr, err := zip.NewReader(bytes.NewReader(sb.Bytes()), int64(sb.Len()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ExtractZipFiles(szr.File, t.TempDir(), ExtractZipOptions{
+			AllowBundleSymlinks: true,
+		}); err == nil {
+			t.Errorf("expected unsafe symlink target %q rejected", tgt)
+		}
+	}
+}

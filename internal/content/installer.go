@@ -137,7 +137,7 @@ func (ins *Installer) InstallAddon(ctx context.Context, addon catalog.Addon) err
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	tmpPayload := filepath.Join(tmpDir, "addon.bin")
 	if _, err := fsutil.DownloadVerifiedContext(

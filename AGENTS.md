@@ -2,20 +2,22 @@
 
 ## Commands and workflow
 
-- **Verify before completion**: Run `make check` to execute `format-check`, `tidy-check`, `lint` (cross-OS `go vet` for
-  `linux`, `darwin`, and `windows`, plus `revive` and `desktop-file-validate`), `docs-lint` (`go run ./cmd/rct-dev lint
-  .` plus optional `tw-lint`), race-enabled unit tests (`-race -shuffle=on`), and the personal path audit. Run
-  `govulncheck ./...` when installed.
-- **Cross-platform test hygiene**: Compare resolved filesystem paths in tests via `os.SameFile` rather than raw string
-  equality against `t.TempDir()`, and exercise symlinked root directories in path-discovery and archive-extraction tests
-  so macOS (`/var` to `/private/var`) and Windows (`8.3` short path and case-insensitive NTFS) mismatches fail locally.
+- **Verify before completion**: Run `make check` to run formatting, tidy checks, cross-OS `go vet`, `golangci-lint`
+  (`.golangci.yml`, with `revive` fallback), and `desktop-file-validate`. It also runs `docs-lint` (`rct-dev lint .`
+  and optional `tw-lint`), race-enabled tests (`-race -shuffle=on`), and the path audit. Run `govulncheck ./...` when
+  installed.
+- **Fuzzing, mutation testing, and audit stopping rule**: Keep native `Fuzz*` suites for parsers and containment
+  invariants (`fsutil`, `rctcfg`, `gamedata`, and `catalog`). Run `gremlins` selectively on `internal/fsutil` and
+  `internal/content`. Stop clean-room security audits once Critical and High findings hit zero.
+- **Cross-platform test hygiene**: Compare resolved paths via `os.SameFile` instead of raw string checks against
+  `t.TempDir()`. Cover symlinked roots in discovery and archive tests so macOS and Windows quirks fail on Linux.
 - **Catalog and template maintenance**: After editing `catalog/*.json`, run `make build-docs` (`go run ./cmd/rct-dev
   build .`) to synchronize `docs/reference.md`. Use `go run ./cmd/rct-dev cfg sync` for template reverse-syncing.
 - **Pure headless CLI**: Keep `openrct2-cli` free of TUI dependencies. `github.com/spf13/cobra` is the sole direct
   runtime dependency (`github.com/spf13/pflag` is direct only for `cmd/rct/doc_parity_test.go`).
-- **Documentation parity**: Update `README.md`, `docs/`, `skills/openrct2-cli/SKILL.md`, `CONTRIBUTING.md`, `AGENTS.md`,
-  `.agents/rules/`, and `llms.txt` together whenever CLI surfaces, settings, or catalog schemas change. Encode user
-  corrections into `AGENTS.md` or `.agents/rules/*.md` before concluding.
+- **Documentation parity**: Update player docs (`README.md`, `docs/`, and `skills/openrct2-cli/SKILL.md`) together with
+  contributor files (`CONTRIBUTING.md`, `AGENTS.md`, `.agents/rules/`, and `llms.txt`) whenever CLI surfaces change.
+  Encode user corrections into `AGENTS.md` or `.agents/rules/*.md` before concluding.
 
 ## Scoped domain rules
 
@@ -59,16 +61,15 @@ Read the matching rule file before editing its area:
   - Narrow Steam `libraryfolders.vdf` paths strictly to `steamapps/common` and guard recursive scans with depth and
     symlink-cycle limits.
 - **Binary naming and controls**: Name the CLI binary `rct` to avoid colliding with upstream `openrct2` and
-  `openrct2-cli`. Preserve WASD panning, `Q` and `E` rotation, `PageUp` and `PageDown` zoom, `SOFTWARE_HWD`,
+  `openrct2-cli`. Preserve WASD panning, `Q` and `E` rotation, and `PageUp` and `PageDown` zoom. Keep `SOFTWARE_HWD`,
   `uncap_fps = true`, `use_vsync = true`, `landscape_smoothing = true`, and `enabled_asset_packs = ""`.
 
 ## Package layout
 
-- `cmd/rct/`: Player CLI (`rct`, `setup`, `engine`, `games`, `addons`, `config`, `skill`, `completion`) and
+- `cmd/rct/`: Player CLI (`rct`, `setup`, `engine`, `games`, `addons`, `config`, `skill`, and `completion`) plus
   `doc_parity_test.go`.
 - `cmd/rct-dev/`: Maintainer CLI (`lint`, `build`, `cfg sync`).
-- `internal/fsutil/`: Atomic writes, backups, `CleanRel`, `SafeJoin`, `os.OpenRoot` ZIP extraction, verified HTTPS
-  downloads.
+- `internal/fsutil/`: Atomic writes, backups, `CleanRel`, `SafeJoin`, ZIP extraction, and verified HTTPS downloads.
 - `internal/config/`: Platform paths (`ResolveFor`, `UserCfgDir`, `StateDir`) and strict `kebab-case` `config.json`.
 - `internal/catalog/`: Strict entity decoder, shadow-safe two-layer `catalog.d` loader, `FindAddon` and
   `FindAddonExact`, user store.
@@ -80,6 +81,6 @@ Read the matching rule file before editing its area:
 - `internal/engine/`: Pinned-default and fail-closed live GitHub Releases installer, `.app`/`.zip` extractor, receipt
   tracker, launcher.
 - `internal/content/`: SHA-256-verified asset pack and plugin installer and uninstaller with superseded file pruning.
-- `internal/repolint/`: Catalog, template, docs, frontmatter, AST import-boundary, and `docs/reference.md` parity
-  linter.
+- `internal/repolint/`: Catalog, template, docs, frontmatter, and import-boundary linter with `docs/reference.md`
+  parity checks.
 - `skills/openrct2-cli/`: Embedded player-facing Agent Skill.
