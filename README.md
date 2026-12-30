@@ -1,12 +1,10 @@
-# `openrct2-cli`
+# openrct2-cli
 
 [![Go Version](https://img.shields.io/github/go-mod/go-version/lock14/openrct2-cli)](https://go.dev/)
 [![CI](https://img.shields.io/github/actions/workflow/status/lock14/openrct2-cli/ci.yml?branch=main&label=CI)](https://github.com/lock14/openrct2-cli/actions/workflows/ci.yml)
-[![macOS CI](https://img.shields.io/github/actions/workflow/status/lock14/openrct2-cli/macos.yml?branch=main&label=macOS%20CI)](https://github.com/lock14/openrct2-cli/actions/workflows/macos.yml)
 [![Benchmarks](https://img.shields.io/github/actions/workflow/status/lock14/openrct2-cli/benchmark.yml?branch=main&label=Benchmarks)](https://github.com/lock14/openrct2-cli/actions/workflows/benchmark.yml)
 [![Security](https://img.shields.io/github/actions/workflow/status/lock14/openrct2-cli/security.yml?branch=main&label=Security)](https://github.com/lock14/openrct2-cli/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/lock14/openrct2-cli?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/lock14/openrct2-cli)
-[![Coverage](https://img.shields.io/codecov/c/github/lock14/openrct2-cli)](https://codecov.io/gh/lock14/openrct2-cli)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 `openrct2-cli` (`rct`) installs, configures, updates, and launches [OpenRCT2](https://openrct2.io/) across Linux,
