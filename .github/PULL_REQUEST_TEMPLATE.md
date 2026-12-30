@@ -17,7 +17,8 @@ Explain the limitation in the prior code and why you chose this design.
 
 - [ ] Ran `make format-check` with `gofmt -s`.
 - [ ] Ran `make tidy-check` on `go.mod` and `go.sum`.
-- [ ] Ran `make lint` for `go vet`, `revive`, and `desktop-file-validate`.
+- [ ] Ran `make lint` for `go vet`, `golangci-lint` (or `revive`), and `desktop-file-validate`.
 - [ ] Ran `make docs-lint` (`go run ./cmd/rct-dev lint .` and optional `tw-lint`).
 - [ ] Ran `make check` for race-enabled unit tests, doc parity, and the path invariant audit.
-- [ ] Synchronized `README.md`, `docs/`, `skills/`, `CONTRIBUTING.md`, `AGENTS.md`, `.agents/`, and `llms.txt`.
+- [ ] Synchronized player docs (`README.md`, `docs/`, `skills/`) with contributor files (`CONTRIBUTING.md`,
+  `AGENTS.md`, `.agents/`, and `llms.txt`).

@@ -1,5 +1,6 @@
 BIN ?= bin/rct
 PREFIX ?= $(HOME)/.local/bin
+GOLANGCI_LINT ?= golangci-lint
 TW_LINT ?= tw-lint
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
@@ -16,7 +17,7 @@ help:
 	@echo "  make install      - Install binary to $(PREFIX)/rct"
 	@echo "  make test         - Run full Go test suite with -race and -shuffle=on"
 	@echo "  make bench        - Run performance benchmarks with allocation tracking"
-	@echo "  make lint         - Run cross-OS go vet, revive, and desktop-file-validate"
+	@echo "  make lint         - Run cross-OS go vet, golangci-lint (or revive), and desktop-file-validate"
 	@echo "  make docs-lint    - Run rct-dev lint and optional tw-lint docs verification"
 	@echo "  make build-docs   - Regenerate docs/reference.md add-ons table from catalog/*.json"
 	@echo "  make format       - Run gofmt -s to format all Go source files"
@@ -55,8 +56,11 @@ lint:
 	@GOOS=linux GOARCH=amd64 go vet ./...
 	@GOOS=darwin GOARCH=arm64 go vet ./...
 	@GOOS=windows GOARCH=amd64 go vet ./...
-	@if command -v revive >/dev/null 2>&1; then \
-		echo "Running revive..."; \
+	@if command -v $(GOLANGCI_LINT) >/dev/null 2>&1; then \
+		echo "Running golangci-lint..."; \
+		$(GOLANGCI_LINT) run ./...; \
+	elif command -v revive >/dev/null 2>&1; then \
+		echo "Running revive (install golangci-lint v2 for full lint checks)..."; \
 		revive -config revive.toml -formatter friendly -set_exit_status ./...; \
 	fi
 	@if command -v desktop-file-validate >/dev/null 2>&1; then \

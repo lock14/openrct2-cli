@@ -134,7 +134,7 @@ func (ins *Installer) installMacAppZip(zipPath, wrapperDest string) error {
 	if err != nil {
 		return err
 	}
-	defer zr.Close()
+	defer func() { _ = zr.Close() }()
 
 	appPrefix, appBundleName, err := findMacAppBundleInZip(zr.File)
 	if err != nil {
@@ -158,7 +158,7 @@ func (ins *Installer) installMacAppZip(zipPath, wrapperDest string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(stageParent)
+	defer func() { _ = os.RemoveAll(stageParent) }()
 
 	stagedApp, err := fsutil.SafeJoin(stageParent, appBundleName)
 	if err != nil {
@@ -218,7 +218,7 @@ func (ins *Installer) installWindowsPortableZip(zipPath, destExe string) error {
 	if err != nil {
 		return err
 	}
-	defer zr.Close()
+	defer func() { _ = zr.Close() }()
 
 	engineDir := ins.Paths.EngineDir
 	if strings.TrimSpace(engineDir) == "" {
@@ -233,7 +233,7 @@ func (ins *Installer) installWindowsPortableZip(zipPath, destExe string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(stageParent)
+	defer func() { _ = os.RemoveAll(stageParent) }()
 
 	stagedDir := filepath.Join(stageParent, "engine")
 	if err := os.MkdirAll(stagedDir, 0o755); err != nil {

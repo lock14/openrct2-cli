@@ -28,7 +28,7 @@ func ExtractZip(zipPath, destRoot string, opts ExtractZipOptions) ([]string, err
 	if err != nil {
 		return nil, err
 	}
-	defer zr.Close()
+	defer func() { _ = zr.Close() }()
 
 	return ExtractZipFiles(zr.File, destRoot, opts)
 }
@@ -60,7 +60,7 @@ func ExtractZipFiles(files []*zip.File, destRoot string, opts ExtractZipOptions)
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 
 	var (
 		extracted   []string
@@ -141,7 +141,7 @@ func writeZipEntryToRoot(
 	if err != nil {
 		return 0, err
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 
 	f, err := root.OpenFile(osRel, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
 	if err != nil {
@@ -194,7 +194,7 @@ func writeSafeSymlinkToRoot(
 	if err != nil {
 		return err
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 
 	linkBytes, err := io.ReadAll(io.LimitReader(rc, 4096))
 	if err != nil {

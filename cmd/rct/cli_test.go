@@ -81,9 +81,8 @@ func TestCLIVersionHelpAndConfigWorkflow(t *testing.T) {
 	if _, _, err := execCLI(t, "config", "save", "shortcuts"); err != nil {
 		t.Fatalf("config save shortcuts: %v", err)
 	}
-	if _, _, err := execCLI(t, "config", "diff", "--exit-code"); err == nil {
-		// config.ini may differ by display probe; shortcuts diff alone is tested in rctcfg.
-	}
+	// config.ini may differ by display probe; shortcuts diff alone is tested in rctcfg.
+	_, _, _ = execCLI(t, "config", "diff", "--exit-code")
 	if _, _, err := execCLI(t, "config", "reset", "shortcuts"); err != nil {
 		t.Fatalf("config reset shortcuts: %v", err)
 	}
