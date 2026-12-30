@@ -18,12 +18,11 @@
 *.png binary
 
 # Export ignore for archive tarballs
-.github export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
+.golangci.yml export-ignore
 .editorconfig export-ignore
 revive.toml export-ignore
 codecov.yml export-ignore
 CONTRIBUTING.md export-ignore
-SECURITY.md export-ignore
 AGENTS.md export-ignore
