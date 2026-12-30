@@ -3,6 +3,7 @@ package content
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -175,5 +176,115 @@ func TestInstallUpgradePruneAndUninstallAddons(t *testing.T) {
 	}
 	if err := insForce.InstallAddon(t.Context(), fileAddon); err == nil {
 		t.Fatal("expected error when addon-receipts.json is corrupt")
+	}
+}
+
+func TestInstallerAndUninstallEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	addon := catalog.Addon{
+		ID:      "sample",
+		Targets: []string{"plugin/sample.js"},
+	}
+	if IsInstalled("", addon) {
+		t.Fatal("expected IsInstalled false for blank directory")
+	}
+	if IsInstalled(t.TempDir(), catalog.Addon{ID: "empty"}) {
+		t.Fatal("expected IsInstalled false for empty targets")
+	}
+
+	if got := formatFileCount(1); got != "1 file" {
+		t.Fatalf("formatFileCount(1) = %q, want %q", got, "1 file")
+	}
+	if got := formatFileCount(2); got != "2 files" {
+		t.Fatalf("formatFileCount(2) = %q, want %q", got, "2 files")
+	}
+
+	nilIns := NewInstaller(nil, false, nil)
+	if err := nilIns.InstallAddon(t.Context(), addon); err == nil {
+		t.Fatal("expected error for InstallAddon with nil paths")
+	}
+	if _, err := UninstallAddon(nil, addon, nil); err == nil {
+		t.Fatal("expected error for UninstallAddon with nil paths")
+	}
+
+	jsPayload := []byte("registerPlugin({ name: 'user-plugin' });")
+	zipBytes, zipSum := makeZip(t, map[string]string{"sub.js": "sub-plugin"})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/user.js":
+			_, _ = w.Write(jsPayload)
+		case "/sub.zip":
+			_, _ = w.Write(zipBytes)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	root := t.TempDir()
+	paths := config.ResolveFor("linux")
+	paths.SetOpenRCT2Dir(filepath.Join(root, "openrct2"))
+	paths.SetConfigDir(filepath.Join(root, "cfg"))
+	paths.SetStateDir(filepath.Join(root, "state"))
+
+	// User-layer addon without SHA-256 succeeds and nil out does not panic.
+	ins := NewInstaller(paths, false, nil)
+	ins.Client = srv.Client()
+
+	userAddon := catalog.Addon{
+		ID:          "user-plugin",
+		DisplayName: "User Plugin",
+		AddonType:   catalog.AddonTypePlugin,
+		Layer:       catalog.LayerUser,
+		Source: catalog.AddonSource{
+			URL:        srv.URL + "/user.js",
+			Mode:       catalog.InstallModeFile,
+			TargetPath: "plugin/user.js",
+		},
+		Targets: []string{"plugin/user.js"},
+	}
+	if err := ins.InstallAddon(t.Context(), userAddon); err != nil {
+		t.Fatalf("InstallAddon(user, no sha256): %v", err)
+	}
+
+	// Non-dot TargetDir extracts into subdirectory.
+	subZipAddon := catalog.Addon{
+		ID:          "sub-zip",
+		DisplayName: "Sub Zip",
+		AddonType:   catalog.AddonTypePlugin,
+		Source: catalog.AddonSource{
+			URL:       srv.URL + "/sub.zip",
+			SHA256:    zipSum,
+			Mode:      catalog.InstallModeZip,
+			TargetDir: "plugin/subpack",
+		},
+		Targets: []string{"plugin/subpack/sub.js"},
+	}
+	if err := ins.InstallAddon(t.Context(), subZipAddon); err != nil {
+		t.Fatalf("InstallAddon(non-dot TargetDir): %v", err)
+	}
+	if !IsInstalled(paths.OpenRCT2Dir, subZipAddon) {
+		t.Fatal("expected sub-zip installed under plugin/subpack")
+	}
+
+	// Uninstall missing addon produces no output and 0 count.
+	var emptyOut bytes.Buffer
+	removed, err := UninstallAddon(paths, catalog.Addon{ID: "missing", Targets: []string{"plugin/none.js"}}, &emptyOut)
+	if err != nil || removed != 0 || emptyOut.Len() != 0 {
+		t.Fatalf("UninstallAddon(missing) = (%d, %v, %q), want (0, nil, \"\")", removed, err, emptyOut.String())
+	}
+
+	// Uninstall existing addon with nil out succeeds.
+	removed, err = UninstallAddon(paths, userAddon, nil)
+	if err != nil || removed != 1 {
+		t.Fatalf("UninstallAddon(user, nil out) = (%d, %v), want (1, nil)", removed, err)
+	}
+
+	// Pre-cancelled context stops InstallAll immediately.
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := ins.InstallAll(ctx, []catalog.Addon{userAddon}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("InstallAll(cancelled) = %v, want context.Canceled", err)
 	}
 }

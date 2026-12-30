@@ -42,6 +42,17 @@ checksum:
   name_template: checksums.txt
   algorithm: sha256
 
+sboms:
+  - id: archive
+    artifacts: archive
+    documents:
+      - "{{ .ArtifactName }}.spdx.json"
+    cmd: syft
+    args:
+      - "$artifact"
+      - "--output"
+      - "spdx-json=$document"
+
 changelog:
   sort: asc
   filters:

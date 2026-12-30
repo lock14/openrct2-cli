@@ -194,7 +194,7 @@ func (ins *Installer) Install(
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	tmpPayload := filepath.Join(tmpDir, "payload.bin")
 	if _, err := fsutil.DownloadVerifiedContext(ctx, ins.Client, dlURL, tmpPayload, sha256Hex, 0o755); err != nil {

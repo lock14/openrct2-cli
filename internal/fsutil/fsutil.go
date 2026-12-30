@@ -62,7 +62,7 @@ func createBackupUnpruned(path string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("reading %s for backup: %w", path, err)
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
 
 	ts := time.Now().Format("20060102150405")
 	backupPath := nextBackupPath(path, ts)
@@ -299,7 +299,7 @@ func CopyFileAtomic(src, dst string, perm os.FileMode) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
 
 	_, backupPath, err := WriteReaderAtomic(dst, in, perm)
 	return backupPath, err

@@ -308,7 +308,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer zr.Close()
+	defer func() { _ = zr.Close() }()
 	if err := extractZipTreeInRoot(zr.File, "", t.TempDir(), false); err == nil {
 		t.Fatal("expected Zip-Slip archive entry to fail validation")
 	}
@@ -339,7 +339,7 @@ func TestInstallerLinuxMacWindowsUninstallAndUpdateSkip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer szr.Close()
+	defer func() { _ = szr.Close() }()
 	if err := extractZipTreeInRoot(szr.File, "OpenRCT2.app/", t.TempDir(), true); err != nil {
 		t.Fatalf("expected valid intra-bundle symlink to extract: %v", err)
 	}
