@@ -20,5 +20,5 @@ Explain the limitation in the prior code and why you chose this design.
 - [ ] Ran `make lint` for `go vet`, `golangci-lint` (or `revive`), and `desktop-file-validate`.
 - [ ] Ran `make docs-lint` (`go run ./cmd/rct-dev lint .` and optional `tw-lint`).
 - [ ] Ran `make check` for race-enabled unit tests, doc parity, and the path invariant audit.
-- [ ] Synchronized player docs (`README.md`, `docs/`, `skills/`) with contributor files (`CONTRIBUTING.md`,
-  `AGENTS.md`, `.agents/`, and `llms.txt`).
+- [ ] Synchronized player docs (`README.md`, `docs/`, `skills/`) and contributor files (`CONTRIBUTING.md`, `AGENTS.md`,
+  `.agents/`). Updated `llms.txt` when CLI surfaces changed.

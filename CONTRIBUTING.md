@@ -47,7 +47,7 @@ make check
 | `skills/openrct2-cli/` | Embedded player-facing Agent Skill (`SKILL.md`) |
 | `configs/openrct2/` | Tokenized `config.ini` template and WASD `shortcuts.json` |
 | `configs/desktop/` | FreeDesktop `OpenRCT2.desktop` template and 256x256 `openrct2.png` icon |
-| `cmd/rct/` | Player Cobra CLI (`rct`, `setup`, `engine`, `games`, `addons`, `config`, `skill`) and doc parity tests |
+| `cmd/rct/` | Player Cobra CLI subcommands and `doc_parity_test.go` |
 | `cmd/rct-dev/` | Maintainer CLI (`lint`, `build`, `cfg sync`) isolated from player builds |
 | `internal/catalog/` | Strict JSON entity decoder, shadow-safe `catalog.d` loader, and query matchers |
 | `internal/config/` | Platform path resolution (`ResolveFor`, `UserCfgDir`, `StateDir`) and `kebab-case` `config.json` |
@@ -57,7 +57,7 @@ make check
 | `internal/fsutil/` | Atomic writes, backups, `CleanRel`, `SafeJoin`, ZIP extraction, and verified HTTPS downloads |
 | `internal/gamedata/` | Bounded VDF parser, cross-platform storefront discovery, and RCT1/RCT2 validators |
 | `internal/rctcfg/` | Deterministic INI editor, portable `rctcfg/` overlays, FreeDesktop deployer, diff, and sanitizer |
-| `internal/repolint/` | Catalog, template, docs, frontmatter, import-boundary, test-hygiene, and `docs/reference.md` parity linter |
+| `internal/repolint/` | Linter for catalog, templates, and docs; enforces frontmatter, AST, test, and reference parity |
 
 ## Adding or updating curated add-ons
 
@@ -119,9 +119,9 @@ make check
 - Maintain native `Fuzz*` suites with seed-reachability tests for parsers and containment invariants.
 - Calibrated per-package mutation floors live in `.gremlins.yaml` and run via `.github/workflows/mutation.yml`
   (diff-scoped on PRs and weekly full suite). Stop clean-room audits once Critical and High findings reach zero.
-- Release tags run a `verify` job (SemVer check, `go mod verify`, `gofmt`, `go mod tidy`, cross-OS `go vet`, `rct-dev
-  lint`, `golangci-lint`, race-enabled tests, and `govulncheck`) before GoReleaser attaches Syft SPDX SBOMs and
-  `actions/attest` provenance.
+- Release tags run a `verify` job before GoReleaser attaches Syft SPDX SBOMs and `actions/attest` provenance.
+  - Job checks: SemVer tag validation, `go mod verify`, `gofmt`, `go mod tidy`, and cross-OS `go vet`.
+  - Linting and tests: `rct-dev lint`, `golangci-lint`, race-enabled tests, and `govulncheck`.
 - Document every exported Go symbol with a complete sentence starting with the symbol name.
 - Keep `github.com/spf13/cobra` as the sole direct runtime Go dependency (`github.com/spf13/pflag` is direct for doc
   parity tests).

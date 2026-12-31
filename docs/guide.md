@@ -44,10 +44,11 @@ OpenRCT2 requires original *RollerCoaster Tycoon 2* or *RollerCoaster Tycoon Cla
 *RollerCoaster Tycoon Deluxe* assets for classic scenarios and rides. Check configured paths and validation status with
 `rct games status` (aliases `rct game` and `rct gamedata`), adding `--json` for scripts.
 
-To discover installations automatically across Steam, GOG, Wine, Heroic, Lutris, Bottles, CrossOver, Whisky, Windows
-registry keys, and local folders, run `rct games scan`. Pass `--from <dir>` (repeatable or comma-separated) to scan
-explicit backup drives or library roots, or add `--dry-run` to preview matches without modifying `config.ini`. Use
-`rct games set` with `--rct2 <dir>` and optional `--rct1 <dir>` to link folders manually.
+Run `rct games scan` to discover installations across storefront libraries, Wine prefixes, Windows registry keys, and
+local folders. Supported storefronts include Steam, GOG, Heroic, and Lutris as well as Bottles, CrossOver, and Whisky.
+Pass `--from <dir>` (repeatable or comma-separated) to scan explicit backup drives or library roots, or add `--dry-run`
+to preview matches without modifying `config.ini`. Use `rct games set` with `--rct2 <dir>` and optional `--rct1 <dir>`
+to link folders manually.
 
 ```bash
 rct games scan --from /mnt/games --dry-run
@@ -60,24 +61,25 @@ rct games set --rct2 /mnt/games/RCT2 --rct1 /mnt/games/RCT1
 community JavaScript plugins:
 
 - **Browse and inspect**: Run `rct addons list` with optional `--type plugin` or `--type assetpack` and `--json` flags.
-  Run `rct addons show <id>` (accepting aliases such as `rve` and optional `--json`) to inspect homepage, source URL,
-  checksum, and target files.
+  Run `rct addons show <id>` with optional `--json` to inspect URL, checksum, and targets; aliases like `rve` work.
 - **Install and update**: Run `rct addons install <id>` (alias `fetch`), pass comma-separated IDs such as
   `rct addons install benchwarmer,scenery-manager`, or pass `all`. Combine with `--type` to limit bulk installs, or pass
   `--force` to re-download existing files.
 - **Remove safely**: Run `rct addons remove <id>` (aliases `uninstall` and `rm`) using an exact ID, display name, or
   filename stem from `rct addons list`. Pass `--purge-catalog` to also delete a custom `catalog.d/` entry; curated
   entries stay protected.
-- **Register and validate custom entries**: Register third-party plugins or asset packs with `rct addons add <id>`
-  using `--url` (required), `--name`, `--type`, `--mode`, `--target-path`, `--target-dir`, `--target`, `--sha256`,
-  `--version-tag`, and `--description`. Run `rct addons lint` to validate your `catalog.d/` schemas.
+- **Register and validate custom entries**: Register third-party add-ons with `rct addons add <id> --url <url>`, then
+  run `rct addons lint` to validate `catalog.d/` schemas.
+  - Identity and metadata flags: `--name`, `--description`, `--version-tag`, and `--type`.
+  - Placement and integrity flags: `--mode`, `--target-path`, `--target-dir`, `--target`, and `--sha256`.
 
 ## Manage configurations and uninstall
 
 Deploy embedded templates merged with your saved personal overlays in `rctcfg/` using
-`rct config install [--force] [--only <component>]` (`all`, `configs`, `config`, `shortcuts`, `desktop`, or `icons`).
-Compare live files against rendered templates and overlays with `rct config diff --exit-code` (exiting with status `1`
-when drift exists). Save or clear personal overlays with `rct config save` and `rct config reset`.
+`rct config install [--force] [--only <component>]`. Supported components are `all`, `configs`, `config`, `shortcuts`,
+`desktop`, and `icons`. Compare live files against rendered templates and overlays with `rct config diff --exit-code`
+(exiting with status `1` when drift exists). Save or clear personal overlays with `rct config save` and
+`rct config reset`.
 
 Remove deployed configurations and Linux desktop files with `rct config uninstall`. This preserves your saves,
 scenarios, tracks, and screenshots. Pass `--all` to also remove the managed OpenRCT2 engine binary.

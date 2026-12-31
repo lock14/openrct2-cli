@@ -54,9 +54,12 @@ rct config diff --exit-code
 rct config reset
 ```
 
-`rct config save` strips machine-specific display dimensions, `window_scale`, `game_path`, `rct1_path`,
-`last_*_directory` paths, `last_run_version`, `last_version_check_time`, `player_name`, and `audio_device`. The
-resulting `rctcfg/config.ini` and `rctcfg/shortcuts.json` files stay portable across Linux, macOS, and Windows.
+`rct config save` strips machine-specific keys so `rctcfg/config.ini` and `rctcfg/shortcuts.json` stay portable across
+Linux, macOS, and Windows:
+
+- Display and scaling: `fullscreen_width`, `fullscreen_height`, `window_width`, `window_height`, and `window_scale`.
+- Paths and metadata: `game_path`, `rct1_path`, `last_*_directory`, `last_run_version`, and `last_version_check_time`.
+- Identity and audio: `player_name` and `audio_device`.
 
 ## Custom plugins and asset packs (`catalog.d/`)
 
@@ -101,8 +104,8 @@ collides with a curated entity, `rct` quarantines it with a stderr warning so bu
 
 ### Keyboard shortcuts
 
-The embedded `shortcuts.json` maps camera panning to W, A, S, and D (WASD), rotation to `Q` and `E`, and zoom to
-`PageDown` and `PageUp`, keeping function and letter keys free for builder tools. Deploy only keybindings anytime with
+The embedded `shortcuts.json` maps camera panning to WASD, rotation to `Q` and `E`, and zoom to `PageDown` and `PageUp`,
+keeping function and letter keys free for builder tools. Deploy only keybindings anytime with
 `rct config install --only shortcuts`, and see [Keybindings](reference.md#keybindings) for the full table.
 
 ### Visual and audio defaults
@@ -112,8 +115,8 @@ non-destructive audio:
 
 - **Smooth frame pacing**: `uncap_fps = true`, `use_vsync = true`, `multithreading = true`, and
   `drawing_engine = SOFTWARE_HWD` provide crisp, tear-free isometric rendering.
-- **Automatic HiDPI scaling**: Monitor probing sets `fullscreen_width`, `fullscreen_height`, and `window_scale`
-  (`1.0` up to 1920 by 1080, `1.5` up to 1600 tall and under 3400 wide, and `2.0` above).
+- **Automatic HiDPI scaling**: Monitor probing sets `fullscreen_width`, `fullscreen_height`, and `window_scale`.
+  - Uses `1.0` up to 1920 by 1080, `1.5` up to 1600 tall and under 3400 wide, and `2.0` above.
 - **Builder quality of life**: Enables `always_show_gridlines`, `landscape_smoothing`, `zoom_to_cursor`,
   `invisible_supports`, `debugging_tools`, and `autosave = 1` retaining 10 autosaves.
 - **Base audio with bonus ride music**: `OpenMusic` installs additive bonus ride music styles that work immediately,

@@ -1,7 +1,7 @@
 # Reference
 
-Lookup tables for `rct` commands, flags, keybindings, curated add-ons, configuration keys, environment variables, and
-platform directory paths. For step-by-step workflows, see the [User guide](guide.md) and
+Lookup tables for `rct` commands, flags, keybindings, and curated add-ons. Also covers CLI settings, environment
+variables, and platform paths. For step-by-step workflows, see the [User guide](guide.md) and
 [Customization](customization.md).
 
 ## CLI commands

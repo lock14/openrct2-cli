@@ -11,9 +11,9 @@ installers.
 
 ## Schema and naming invariants
 
-- **Strict kebab-case**: Use hyphenated `kebab-case` across all `openrct2-cli`-owned JSON files (`config.json`,
-  `catalog/*.json`, `catalog.d/*.json`, `engine-receipt.json`, and `addon-receipts.json`). Preserve upstream casing only
-  for external formats (OpenRCT2 `config.ini` keys and GitHub Releases REST API payloads).
+- **Strict kebab-case**: Use hyphenated `kebab-case` in all `openrct2-cli`-owned JSON files. Preserve upstream casing
+  only for external formats such as OpenRCT2 `config.ini` keys and GitHub Releases API payloads.
+  - Owned files: `config.json`, `catalog/*.json`, `catalog.d/*.json`, `engine-receipt.json`, and `addon-receipts.json`.
 - **Filename parity**: Match entity filenames strictly to their `kind` and `id` (`channel.<id>.json` and
   `addon.<id>.json`). Keep IDs lowercase `kebab-case`.
 - **Two-layer shadow protection**: Reject or quarantine any user `catalog.d/*.json` entity whose ID or alias collides
@@ -24,8 +24,8 @@ installers.
 - **Asset packs versus plugins**:
   - Mark first-party `OpenRCT2 Team` packs (`openmusic`, `opensound`, `title-sequences`) as `"addon-type": "assetpack"`.
     These install by default during `rct setup` (`--addons packs`).
-  - Mark community JavaScript extensions as `"addon-type": "plugin"`. Their `targets` entries must end with `.js`.
-    Plugins are opt-in during setup (`--addons all` or `--addons <id[,id...]>`) and installable via `rct addons install`.
+  - Mark community JavaScript extensions as `"addon-type": "plugin"` with `.js` `targets` entries. Plugins are opt-in
+    via `--addons all`, `--addons <id[,id...]>`, or `rct addons install`.
 - **Mandatory curated SHA-256 digests**: Every curated channel platform's `pinned` asset and every curated add-on
   `source` must use `https://` and include a verified 64-character lowercase hexadecimal `sha256` digest.
 - **Pinned-by-default engine installs**: `rct setup` and `rct engine install` default to curated `pinned` SHA-256
