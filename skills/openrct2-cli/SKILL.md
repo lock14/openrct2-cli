@@ -9,9 +9,9 @@ description: >-
 
 # OpenRCT2 CLI skill
 
-Operate the `rct` CLI (`openrct2-cli`) across Linux, macOS, and Windows to install portable OpenRCT2 builds (`release`
-and `develop` channels), discover *RollerCoaster Tycoon 2* and *RollerCoaster Tycoon Deluxe* assets, deploy WASD
-configs, and manage SHA-256-verified asset packs and community JavaScript plugins.
+Operate the `rct` CLI (`openrct2-cli`) across Linux, macOS, and Windows to install portable OpenRCT2 builds on the
+`release` and `develop` channels. Discover *RollerCoaster Tycoon 2* and *RollerCoaster Tycoon Deluxe* assets, deploy
+WASD configs, and manage SHA-256-verified asset packs and community JavaScript plugins.
 
 ## Non-interactive agent rules
 
@@ -20,13 +20,15 @@ configs, and manage SHA-256-verified asset packs and community JavaScript plugin
 - **Avoid blocking game windows**: Bare `rct` and `rct <park>` launch a graphical OpenRCT2 window that blocks until the
   player quits. Always pass `--dry-run` (`rct --dry-run mypark.park`) when verifying setups or previewing flags, and
   omit `--dry-run` only when the user explicitly asks to launch and play.
-- **Prefer structured output**: Use `--json` where available for non-interactive inspection:
-  `rct engine status --json`, `rct games status --json`, `rct addons list --json`, `rct addons show <id> --json`, and
-  `rct config show --json`. Use `rct config diff --exit-code` to detect drift programmatically.
+- **Prefer structured output**: Use `--json` where available for non-interactive inspection, and use
+  `rct config diff --exit-code` to detect drift programmatically.
+  - Status and catalog: `rct engine status --json`, `rct games status --json`, and `rct config show --json`.
+  - Add-ons: `rct addons list --json` and `rct addons show <id> --json`.
 - **Mutate through CLI subcommands**: Never hand-edit `config.json` or `<config-dir>/catalog.d/*.json` unless repairing
-  a quarantined file. Use `rct config set`, `rct games set`, `rct engine channel`, and the add-on subcommands so
-  `kebab-case` schema validation and atomic `.bak.<timestamp>` backups apply automatically. Run `rct addons lint` after
-  any manual edit to `catalog.d/`.
+  a quarantined file.
+  - Use `rct config set`, `rct games set`, `rct engine channel`, and add-on subcommands for `kebab-case` validation and
+    atomic `.bak.<timestamp>` backups.
+  - Run `rct addons lint` after any manual edit to `catalog.d/`.
 
 ## Setup, discovery, and channels
 
@@ -51,11 +53,10 @@ rct engine update
 ```
 
 - **Pinned installs versus live updates**: `rct setup` and `rct engine install` use curated pinned SHA-256 releases by
-  default without hitting the GitHub API. Pass `--latest` to `rct setup` or `rct engine install`, or run
-  `rct engine update`, to query GitHub Releases live. Live installs fail closed if an asset lacks a SHA-256 digest.
-- **Storefront discovery** (`--from`): Discovery checks Steam (`steamapps/common`), GOG, Wine, Heroic, Lutris,
-  Bottles, CrossOver, Whisky, and Windows registry keys. Pass `--from <dir[,dir...]>` to scan extra drives or archive
-  folders.
+  default without hitting the GitHub API. Pass `--latest` or run `rct engine update` to query GitHub Releases live;
+  live installs fail closed without a SHA-256 digest.
+- **Storefront discovery** (`--from`): Checks Steam (`steamapps/common`), GOG, Wine, Heroic, Lutris, and Windows
+  registry keys. Also scans Bottles, CrossOver, Whisky, and any extra folders passed via `--from <dir[,dir...]>`.
 
 ## Asset packs, plugins, and custom catalog entries
 
@@ -86,11 +87,12 @@ rct addons remove my-plugin --purge-catalog
 ## Settings, portable overlays, and troubleshooting
 
 - **Strict kebab-case settings**: Manage settings with `rct config show [--json]`, `rct config get [key]`, and
-  `rct config set <key> <value>`. Valid keys are `channel`, `openrct2-dir`, `bin-dir`, `engine-dir`, `apps-dir`,
-  `rct2-path`, and `rct1-path`.
-- **Single environment variable**: `RCT_CONFIG_DIR` is the sole app-specific environment variable and relocates
-  `config.json`, `catalog.d/`, `rctcfg/`, and `state/`. On Linux, `rct` also honors `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
-  and `XDG_STATE_HOME`.
+  `rct config set <key> <value>`.
+  - Core keys: `channel`, `openrct2-dir`, `bin-dir`, `engine-dir`, and `apps-dir`.
+  - Game path keys: `rct2-path` and `rct1-path`.
+- **Single environment variable**: `RCT_CONFIG_DIR` is the sole app-specific environment variable.
+  - It relocates `config.json`, `catalog.d/`, `rctcfg/`, and `state/`.
+  - On Linux, `rct` also honors `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_STATE_HOME`.
 - **Portable personal overlays**: Save personal `config.ini` and `shortcuts.json` tweaks into `<config-dir>/rctcfg/`
   with `rct config save [config|shortcuts|all]` so they survive monitor changes and `rct config install --force`. Clear
   saved overlays with `rct config reset [config|shortcuts|all]`.

@@ -2,10 +2,10 @@
 
 ## Commands and workflow
 
-- **Verify before completion**: Run `make check` to run formatting, tidy checks, cross-OS `go vet`, `golangci-lint`
-  (`.golangci.yml`, with `revive` fallback), and `desktop-file-validate`. It also runs `docs-lint` (`rct-dev lint .`
-  and optional `tw-lint`), race-enabled tests (`-race -shuffle=on`), and the path audit. Run `govulncheck ./...` when
-  installed.
+- **Verify before completion**: Run `make check` and `govulncheck ./...` when installed.
+  - `make check` runs formatting, tidy checks, cross-OS `go vet`, `golangci-lint` (`.golangci.yml`, with `revive`
+    fallback), and `desktop-file-validate`.
+  - It also runs `docs-lint` (`rct-dev lint .` and optional `tw-lint`), `-race -shuffle=on` tests, and the path audit.
 - **Fuzzing, mutation testing, and test hygiene**:
   - `rct-dev lint .` enforces AST test-hygiene checks across `*_test.go` files.
   - Keep native `Fuzz*` suites with seed-reachability tests for parsers and containment invariants.
@@ -17,9 +17,10 @@
   build .`) to synchronize `docs/reference.md`. Use `go run ./cmd/rct-dev cfg sync` for template reverse-syncing.
 - **Pure headless CLI**: Keep `openrct2-cli` free of TUI dependencies. `github.com/spf13/cobra` is the sole direct
   runtime dependency (`github.com/spf13/pflag` is direct only for `cmd/rct/doc_parity_test.go`).
-- **Documentation parity**: Update player docs (`README.md`, `docs/`, and `skills/openrct2-cli/SKILL.md`) together with
-  contributor files (`CONTRIBUTING.md`, `AGENTS.md`, `.agents/rules/`, and `llms.txt`) whenever CLI surfaces change.
-  Encode user corrections into `AGENTS.md` or `.agents/rules/*.md` before concluding.
+- **Documentation parity**: Update coupled docs in the same change whenever CLI surfaces change. Encode user
+  corrections into `AGENTS.md` or `.agents/rules/*.md` before concluding.
+  - Player docs: `README.md`, `docs/`, and `skills/openrct2-cli/SKILL.md`.
+  - Contributor docs: `CONTRIBUTING.md`, `AGENTS.md`, `.agents/rules/`, and `llms.txt`.
 
 ## Scoped domain rules
 
@@ -37,17 +38,17 @@ Read the matching rule file before editing its area:
 - **Maintainer and player split**: Keep repo linting, doc generation, and template reverse-sync inside `cmd/rct-dev`.
   `cmd/rct` must have zero hidden commands and neither `cmd/rct` nor sibling `internal/*` packages may import
   `internal/repolint`.
-- **Strict kebab-case and zero legacy shims**: Use hyphenated `kebab-case` across `config.json`, `catalog/*.json`,
-  `catalog.d/*.json`, `engine-receipt.json`, and `addon-receipts.json`. Keep external formats untouched (OpenRCT2
-  `config.ini` keys and GitHub Releases API fields).
-- **Single app env var with XDG state separation**: `RCT_CONFIG_DIR` is the sole app-specific environment variable and
-  relocates `ConfigDir`, `CatalogDir`, `UserCfgDir` (`rctcfg/`), and `StateDir` (`state/`). On Linux without
-  `RCT_CONFIG_DIR`, `StateDir` uses `$XDG_STATE_HOME/openrct2-cli`.
+- **Strict kebab-case and zero legacy shims**: Use hyphenated `kebab-case` across owned JSON files. Keep external
+  formats untouched (OpenRCT2 `config.ini` keys and GitHub Releases API fields).
+  - Owned files: `config.json`, `catalog/*.json`, `catalog.d/*.json`, `engine-receipt.json`, and `addon-receipts.json`.
+- **Single app env var with XDG state separation**: `RCT_CONFIG_DIR` is the sole app-specific environment variable.
+  - It relocates `ConfigDir`, `CatalogDir`, `UserCfgDir` (`rctcfg/`), and `StateDir` (`state/`).
+  - On Linux without `RCT_CONFIG_DIR`, `StateDir` uses `$XDG_STATE_HOME/openrct2-cli`.
 - **Pinned-by-default engine installs**: `rct setup` and `rct engine install` use curated `pinned` SHA-256 builds by
-  default without hitting the GitHub API. `--latest` and `rct engine update` query GitHub Releases and fail closed if
-  no valid 64-character SHA-256 digest is present.
+  default without hitting the GitHub API. Live queries via `--latest` or `rct engine update` fail closed without a
+  64-character SHA-256 digest.
 - **4-step setup and add-on scoping**: `rct setup` runs discovery (`--from`), config deployment, pinned engine install,
-  and `--addons` (default `packs` for official asset packs; `all`, `none`, or comma-separated IDs).
+  and `--addons`. Default `--addons` is `packs`; other values are `all`, `none`, or comma-separated IDs.
 - **Exact lookup for mutations**: `rct addons show` and `rct addons install` use `FindAddon` (aliases and acronyms).
   Destructive `rct addons remove` uses `FindAddonExact` and protects curated catalog entries.
 - **Portable config overlays**: `<ConfigDir>/rctcfg/{config.ini,shortcuts.json}` layers user tweaks over curated
@@ -63,13 +64,14 @@ Read the matching rule file before editing its area:
   - Narrow Steam `libraryfolders.vdf` paths strictly to `steamapps/common` and guard recursive scans with depth and
     symlink-cycle limits.
 - **Binary naming and controls**: Name the CLI binary `rct` to avoid colliding with upstream `openrct2` and
-  `openrct2-cli`. Preserve WASD panning, `Q` and `E` rotation, and `PageUp` and `PageDown` zoom. Keep `SOFTWARE_HWD`,
-  `uncap_fps = true`, `use_vsync = true`, `landscape_smoothing = true`, and `enabled_asset_packs = ""`.
+  `openrct2-cli`.
+  - Camera bindings: Preserve WASD panning, `Q` and `E` rotation, and `PageUp` and `PageDown` zoom.
+  - Default rendering and audio: Keep `SOFTWARE_HWD`, `uncap_fps = true`, `use_vsync = true`,
+    `landscape_smoothing = true`, and `enabled_asset_packs = ""`.
 
 ## Package layout
 
-- `cmd/rct/`: Player CLI (`rct`, `setup`, `engine`, `games`, `addons`, `config`, `skill`, and `completion`) plus
-  `doc_parity_test.go`.
+- `cmd/rct/`: Player Cobra CLI subcommands and `doc_parity_test.go`.
 - `cmd/rct-dev/`: Maintainer CLI (`lint`, `build`, `cfg sync`).
 - `internal/fsutil/`: Atomic writes, backups, `CleanRel`, `SafeJoin`, ZIP extraction, and verified HTTPS downloads.
 - `internal/config/`: Platform paths (`ResolveFor`, `UserCfgDir`, `StateDir`) and strict `kebab-case` `config.json`.
@@ -78,11 +80,10 @@ Read the matching rule file before editing its area:
 - `internal/display/`: Bounded primary monitor probing and HiDPI `window_scale` calculation.
 - `internal/gamedata/`: Bounded VDF parser, cross-platform storefront discovery, Wine/Bottles/Lutris/CrossOver/Whisky
   scanning, RCT2/Classic/RCT1 validators.
-- `internal/rctcfg/`: Deterministic INI editor, template renderer, portable `rctcfg/` overlays, FreeDesktop deployer,
-  LCS diff, reverse sanitizer, uninstaller.
+- `internal/rctcfg/`: INI editor, template renderer, portable `rctcfg/` overlays, FreeDesktop deployer, diff, and
+  uninstaller.
 - `internal/engine/`: Pinned-default and fail-closed live GitHub Releases installer, `.app`/`.zip` extractor, receipt
   tracker, launcher.
 - `internal/content/`: SHA-256-verified asset pack and plugin installer and uninstaller with superseded file pruning.
-- `internal/repolint/`: Catalog, template, docs, frontmatter, import-boundary, and test-hygiene linter with
-  `docs/reference.md` parity checks.
+- `internal/repolint/`: Linter for catalog, templates, and docs; enforces frontmatter, AST, test, and reference parity.
 - `skills/openrct2-cli/`: Embedded player-facing Agent Skill.

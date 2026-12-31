@@ -9,8 +9,8 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 `openrct2-cli` (`rct`) installs, configures, updates, and launches [OpenRCT2](https://openrct2.io/) across Linux,
-macOS, and Windows. It discovers your *RollerCoaster Tycoon* files, tunes display settings and W, A, S, and D (WASD)
-controls, and installs SHA-256-verified portable builds, official asset packs, and community JavaScript plugins.
+macOS, and Windows. It finds your *RollerCoaster Tycoon* files, tunes display settings and WASD controls, and installs
+SHA-256-verified builds, official asset packs, and community JavaScript plugins.
 
 ## Quick start
 
@@ -87,9 +87,8 @@ go build -o "$env:LOCALAPPDATA\Programs\OpenRCT2\bin\rct.exe" ./cmd/rct
 
 Running `rct setup` handles four core steps automatically so you can open a park right away:
 
-1. **Find base game files**: Scans Steam, GOG, Wine, Heroic, Lutris, Bottles, CrossOver, Whisky, and local folders
-   (or explicit `--from` roots) for *RollerCoaster Tycoon 2*, *RollerCoaster Tycoon Classic*, and *RollerCoaster
-   Tycoon Deluxe*.
+1. **Find base game files**: Scans local folders and storefronts like Steam, GOG, Heroic, and Lutris, or explicit
+   `--from` roots. Supports *RollerCoaster Tycoon 2*, *RollerCoaster Tycoon Classic*, and *RollerCoaster Tycoon Deluxe*.
 2. **Deploy display-tuned configs and controls**: Detects your monitor resolution and HiDPI scale, configures smooth
    frame pacing, and adds a Linux desktop launcher and icon. Installs WASD camera shortcuts while preserving existing
    `config.ini` edits unless you pass `--force`.
