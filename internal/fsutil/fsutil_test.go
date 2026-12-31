@@ -471,7 +471,9 @@ func TestSafeHTTPClientAndDownloadEdgeCases(t *testing.T) {
 	if err := safe.CheckRedirect(httpsB, via9); err != nil {
 		t.Fatalf("9 redirects should be allowed: %v", err)
 	}
-	via10 := append(via9, httpsA)
+	via10 := make([]*http.Request, 10)
+	copy(via10, via9)
+	via10[9] = httpsA
 	if err := safe.CheckRedirect(httpsB, via10); err == nil {
 		t.Fatal("expected 10th redirect to be rejected")
 	}

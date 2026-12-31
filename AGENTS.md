@@ -6,9 +6,11 @@
   (`.golangci.yml`, with `revive` fallback), and `desktop-file-validate`. It also runs `docs-lint` (`rct-dev lint .`
   and optional `tw-lint`), race-enabled tests (`-race -shuffle=on`), and the path audit. Run `govulncheck ./...` when
   installed.
-- **Fuzzing, mutation testing, and audit stopping rule**: Keep native `Fuzz*` suites for parsers and containment
-  invariants (`fsutil`, `rctcfg`, `gamedata`, and `catalog`). Run `gremlins` selectively on `internal/fsutil` and
-  `internal/content`. Stop clean-room security audits once Critical and High findings hit zero.
+- **Fuzzing, mutation testing, and test hygiene**:
+  - `rct-dev lint .` enforces AST test-hygiene checks across `*_test.go` files.
+  - Keep native `Fuzz*` suites with seed-reachability tests for parsers and containment invariants.
+  - Calibrated per-package mutation floors live in `.gremlins.yaml` and run via `.github/workflows/mutation.yml`.
+  - Stop clean-room security audits once Critical and High findings hit zero.
 - **Cross-platform test hygiene**: Compare resolved paths via `os.SameFile` instead of raw string checks against
   `t.TempDir()`. Cover symlinked roots in discovery and archive tests so macOS and Windows quirks fail on Linux.
 - **Catalog and template maintenance**: After editing `catalog/*.json`, run `make build-docs` (`go run ./cmd/rct-dev
@@ -81,6 +83,6 @@ Read the matching rule file before editing its area:
 - `internal/engine/`: Pinned-default and fail-closed live GitHub Releases installer, `.app`/`.zip` extractor, receipt
   tracker, launcher.
 - `internal/content/`: SHA-256-verified asset pack and plugin installer and uninstaller with superseded file pruning.
-- `internal/repolint/`: Catalog, template, docs, frontmatter, and import-boundary linter with `docs/reference.md`
-  parity checks.
+- `internal/repolint/`: Catalog, template, docs, frontmatter, import-boundary, and test-hygiene linter with
+  `docs/reference.md` parity checks.
 - `skills/openrct2-cli/`: Embedded player-facing Agent Skill.

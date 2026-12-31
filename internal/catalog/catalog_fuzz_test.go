@@ -7,14 +7,14 @@ import (
 	"github.com/lock14/openrct2-cli/internal/fsutil"
 )
 
-func FuzzDecodeEntityBytes(f *testing.F) {
-	f.Add([]byte(`{
+var decodeEntityFuzzSeeds = [][]byte{
+	[]byte(`{
 		"schema-version": 1,
 		"kind": "channel",
 		"id": "release",
 		"display-name": "Release"
-	}`))
-	f.Add([]byte(`{
+	}`),
+	[]byte(`{
 		"schema-version": 1,
 		"kind": "addon",
 		"id": "benchwarmer",
@@ -28,10 +28,16 @@ func FuzzDecodeEntityBytes(f *testing.F) {
 			"target-path": "plugin/benchwarmer.js"
 		},
 		"targets": ["plugin/benchwarmer.js"]
-	}`))
-	f.Add([]byte(`{}`))
-	f.Add([]byte(`{"schema-version": 1, "kind": "addon"} trailing`))
-	f.Add([]byte("\xef\xbb\xbfinvalid"))
+	}`),
+	[]byte(`{}`),
+	[]byte(`{"schema-version": 1, "kind": "addon"} trailing`),
+	[]byte("\xef\xbb\xbfinvalid"),
+}
+
+func FuzzDecodeEntityBytes(f *testing.F) {
+	for _, s := range decodeEntityFuzzSeeds {
+		f.Add(s)
+	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		ch, ad, err := DecodeEntityBytes(data, "fuzz.json", LayerUser)
@@ -69,6 +75,33 @@ func FuzzDecodeEntityBytes(f *testing.F) {
 	})
 }
 
+func TestFuzzDecodeEntityBytes_SeedReachability(t *testing.T) {
+	t.Parallel()
+
+	var sawChannel, sawAddon, sawRejected bool
+	for _, data := range decodeEntityFuzzSeeds {
+		ch, ad, err := DecodeEntityBytes(data, "seed.json", LayerUser)
+		if err != nil {
+			sawRejected = true
+			continue
+		}
+		switch {
+		case ch != nil:
+			sawChannel = true
+		case ad != nil:
+			sawAddon = true
+		default:
+			t.Fatal("DecodeEntityBytes returned nil channel, nil addon, and nil error")
+		}
+	}
+	if !sawChannel || !sawAddon || !sawRejected {
+		t.Fatalf(
+			"decodeEntityFuzzSeeds coverage incomplete: channel=%v addon=%v rejected=%v",
+			sawChannel, sawAddon, sawRejected,
+		)
+	}
+}
+
 func FuzzFindAddonConsistency(f *testing.F) {
 	cat, err := LoadCurated()
 	if err != nil {
@@ -104,4 +137,33 @@ func FuzzFindAddonConsistency(f *testing.F) {
 				query, exact.ID, exact.ID, found)
 		}
 	})
+}
+
+func TestFuzzFindAddonConsistency_SeedReachability(t *testing.T) {
+	t.Parallel()
+
+	cat, err := LoadCurated()
+	if err != nil {
+		t.Fatalf("LoadCurated: %v", err)
+	}
+	seeds := []string{"", "   ", "openmusic", "opensound", "benchwarmer", "rve", "nonexistent"}
+	for _, ad := range cat.Addons {
+		seeds = append(seeds, ad.ID, ad.DisplayName)
+	}
+	var sawFound, sawMiss bool
+	for _, q := range seeds {
+		exact := cat.FindAddonExact(q)
+		if exact == nil {
+			sawMiss = true
+			continue
+		}
+		found := cat.FindAddon(exact.ID)
+		if found == nil || found.ID != exact.ID {
+			t.Fatalf("FindAddonExact(%q) = %q, FindAddon(%q) = %v", q, exact.ID, exact.ID, found)
+		}
+		sawFound = true
+	}
+	if !sawFound || !sawMiss {
+		t.Fatalf("FindAddon seed coverage incomplete: found=%v miss=%v", sawFound, sawMiss)
+	}
 }
