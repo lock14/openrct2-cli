@@ -57,7 +57,7 @@ make check
 | `internal/fsutil/` | Atomic writes, backups, `CleanRel`, `SafeJoin`, ZIP extraction, and verified HTTPS downloads |
 | `internal/gamedata/` | Bounded VDF parser, cross-platform storefront discovery, and RCT1/RCT2 validators |
 | `internal/rctcfg/` | Deterministic INI editor, portable `rctcfg/` overlays, FreeDesktop deployer, diff, and sanitizer |
-| `internal/repolint/` | Catalog, template, docs, frontmatter, import-boundary, and `docs/reference.md` parity linter |
+| `internal/repolint/` | Catalog, template, docs, frontmatter, import-boundary, test-hygiene, and `docs/reference.md` parity linter |
 
 ## Adding or updating curated add-ons
 
@@ -114,9 +114,11 @@ make check
 
 - Keep Go source lines and Markdown lines at or below 120 columns (`.golangci.yml`, `revive.toml`, and `.tw-lint.yaml`),
   and wrap Go comments at 80 columns.
-- Maintain native `Fuzz*` suites for parsers and containment invariants (`fsutil`, `rctcfg`, `gamedata`, and `catalog`).
-  Run `gremlins` selectively on high-risk packages (`fsutil`, `content`), and stop clean-room audits once Critical and
-  High findings reach zero.
+- Keep `internal/repolint` test-hygiene AST checks green via `rct-dev lint .`, using
+  `// testlint:ignore <rule>: <reason>` only for justified exceptions.
+- Maintain native `Fuzz*` suites with seed-reachability tests for parsers and containment invariants.
+- Calibrated per-package mutation floors live in `.gremlins.yaml` and run via `.github/workflows/mutation.yml`
+  (diff-scoped on PRs and weekly full suite). Stop clean-room audits once Critical and High findings reach zero.
 - Release tags run a `verify` job (SemVer check, `go mod verify`, `gofmt`, `go mod tidy`, cross-OS `go vet`, `rct-dev
   lint`, `golangci-lint`, race-enabled tests, and `govulncheck`) before GoReleaser attaches Syft SPDX SBOMs and
   `actions/attest` provenance.

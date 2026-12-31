@@ -86,10 +86,12 @@ func exactArgsWithHint(n int, hint string) cobra.PositionalArgs {
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	if err := executeRoot(ctx, os.Args[1:], os.Stdout, os.Stderr); err != nil {
-		os.Exit(exitCodeForError(ctx, err))
+		code := exitCodeForError(ctx, err)
+		stop()
+		os.Exit(code)
 	}
+	stop()
 }
 
 func executeRoot(ctx context.Context, args []string, out, errOut io.Writer) error {

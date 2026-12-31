@@ -51,6 +51,7 @@ func LintRepo(rootDir string) []Issue {
 
 	lintTemplates(rootDir, addErr)
 	lintDocumentation(rootDir, addErr)
+	lintTestHygiene(rootDir, addErr)
 
 	if cat != nil {
 		addonsDocPath := ResolveAddonsDocPath(rootDir)

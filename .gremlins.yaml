@@ -1,0 +1,47 @@
+unleash:
+  exclude-files:
+    - "testdata/"
+  threshold:
+    # Run-wide floors stay at 0 so --threshold-min-mutants governs small PR
+    # diffs cleanly; every package is governed by packages below.
+    efficacy: 0
+    mutant-coverage: 0
+    min-mutants: 0
+    packages:
+      # Default floor for any newly added package.
+      github.com/lock14/openrct2-cli/...:
+        efficacy: 50
+        mutant-coverage: 75
+      github.com/lock14/openrct2-cli/internal/catalog:
+        efficacy: 84
+        mutant-coverage: 84
+      github.com/lock14/openrct2-cli/internal/config:
+        efficacy: 76
+        mutant-coverage: 80
+      github.com/lock14/openrct2-cli/internal/content:
+        efficacy: 86
+        mutant-coverage: 98
+      github.com/lock14/openrct2-cli/internal/display:
+        efficacy: 50
+        mutant-coverage: 98
+      github.com/lock14/openrct2-cli/internal/engine:
+        efficacy: 60
+        mutant-coverage: 83
+      github.com/lock14/openrct2-cli/internal/fsutil:
+        efficacy: 73
+        mutant-coverage: 95
+      github.com/lock14/openrct2-cli/internal/gamedata:
+        efficacy: 46
+        mutant-coverage: 87
+      github.com/lock14/openrct2-cli/internal/rctcfg:
+        efficacy: 49
+        mutant-coverage: 92
+      github.com/lock14/openrct2-cli/internal/repolint:
+        efficacy: 60
+        mutant-coverage: 86
+      github.com/lock14/openrct2-cli/cmd/rct:
+        efficacy: 52
+        mutant-coverage: 73
+      github.com/lock14/openrct2-cli/cmd/rct-dev:
+        efficacy: 0
+        mutant-coverage: 0

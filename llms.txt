@@ -95,8 +95,8 @@ rct
   scanning, RCT2/Classic/RCT1 validators.
 - `internal/rctcfg/`: INI parser and merger, portable `rctcfg/` overlays, FreeDesktop deployer, LCS diff, reverse
   sanitizer, uninstaller.
-- `internal/repolint/`: Catalog, template, docs, frontmatter, AST import-boundary, and `docs/reference.md` parity
-  linter.
+- `internal/repolint/`: Catalog, template, docs, frontmatter, AST import-boundary, test-hygiene, and
+  `docs/reference.md` parity linter.
 
 ## References
 

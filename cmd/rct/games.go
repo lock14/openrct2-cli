@@ -80,19 +80,21 @@ func runGamesStatus(cmd *cobra.Command, asJSON bool) error {
 		})
 	}
 
-	if rct2OK {
+	switch {
+	case rct2OK:
 		fmt.Fprintf(out, "RCT2 (game_path): [✓ Valid]   %s (%s)\n", effRCT2, edition)
-	} else if effRCT2 != "" {
+	case effRCT2 != "":
 		fmt.Fprintf(out, "RCT2 (game_path): [✗ Invalid] %s (missing Data/g1.dat)\n", effRCT2)
-	} else {
+	default:
 		fmt.Fprintln(out, "RCT2 (game_path): [✗ Missing] (run 'rct games scan' or 'rct games set --rct2 <dir>')")
 	}
 
-	if rct1OK {
+	switch {
+	case rct1OK:
 		fmt.Fprintf(out, "RCT1 (rct1_path): [✓ Valid]   %s\n", effRCT1)
-	} else if effRCT1 != "" {
+	case effRCT1 != "":
 		fmt.Fprintf(out, "RCT1 (rct1_path): [✗ Invalid] %s (missing Data/csg1.dat)\n", effRCT1)
-	} else {
+	default:
 		fmt.Fprintln(out, "RCT1 (rct1_path): [Optional]  not configured")
 	}
 

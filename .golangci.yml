@@ -9,6 +9,7 @@ linters:
     - bodyclose
     - dupword
     - errcheck
+    - gocritic
     - gosec
     - govet
     - ineffassign
@@ -26,6 +27,9 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
+    gocritic:
+      enabled-checks:
+        - emptyFallthrough
     gosec:
       excludes:
         - G204
@@ -55,6 +59,8 @@ linters:
         - name: time-naming
         - name: unexported-return
         - name: unreachable-code
+        - name: identical-branches
+        - name: empty-block
         - name: unused-parameter
         - name: indent-error-flow
         - name: errorf

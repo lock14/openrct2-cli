@@ -1,0 +1,187 @@
+name: Mutation Testing
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run weekly full mutation suite on Sundays at 07:00 UTC
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect-packages:
+    name: Detect Changed Packages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.set-matrix.outputs.packages }}
+      empty: ${{ steps.set-matrix.outputs.empty }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine changed packages
+        id: set-matrix
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          BASE="origin/${BASE_REF}"
+          GO_FILES=$(git diff --name-only "$BASE...HEAD" -- '*.go' | grep -v '_test\.go$' || true)
+          if [ -z "$GO_FILES" ]; then
+            echo "packages=[]" >> "$GITHUB_OUTPUT"
+            echo "empty=true" >> "$GITHUB_OUTPUT"
+            echo "## Mutation testing" >> "$GITHUB_STEP_SUMMARY"
+            echo "No non-test Go files changed. Mutation testing skipped." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          PKGS=()
+          for dir in $(echo "$GO_FILES" | xargs -n1 dirname | sort -u); do
+            case "$dir" in
+              .|cmd/rct-dev)
+                continue
+                ;;
+            esac
+            if [ -d "$dir" ]; then
+              PKGS+=("./$dir")
+            fi
+          done
+
+          if [ ${#PKGS[@]} -eq 0 ]; then
+            echo "packages=[]" >> "$GITHUB_OUTPUT"
+            echo "empty=true" >> "$GITHUB_OUTPUT"
+            echo "## Mutation testing" >> "$GITHUB_STEP_SUMMARY"
+            echo "No eligible packages changed. Mutation testing skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            JSON=$(printf "%s\n" "${PKGS[@]}" | jq -R . | jq -s -c .)
+            echo "packages=$JSON" >> "$GITHUB_OUTPUT"
+            echo "empty=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  mutation:
+    name: Gremlins Diff Check
+    needs: detect-packages
+    if: ${{ needs.detect-packages.outputs.empty == 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: 'stable'
+
+      - name: Install gremlins
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.2
+
+      - name: Run diff-scoped mutation testing
+        env:
+          PKGS_JSON: ${{ needs.detect-packages.outputs.packages }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          mapfile -t PKGS < <(echo "$PKGS_JSON" | jq -r '.[]')
+          BASE="origin/${BASE_REF}"
+          echo "Running gremlins --diff $BASE on: ${PKGS[*]}"
+
+          LOG_FILE=$(mktemp)
+          set +e
+          gremlins unleash --schemata \
+            --diff "$BASE" \
+            --threshold-min-mutants 5 \
+            --test-memory-limit 512M \
+            --timeout-max 15s \
+            --output-statuses l \
+            --output-diff-statuses l \
+            "${PKGS[@]}" 2>&1 | tee "$LOG_FILE"
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+
+          # Exit code 20 means changed Go files had no mutants in the walked packages.
+          if [ "$EXIT_CODE" -eq 20 ]; then
+            echo "No mutants in scope for diff; treating exit code 20 as pass."
+            EXIT_CODE=0
+          fi
+
+          {
+            echo "## Mutation testing (diff vs \`$BASE\`)"
+            echo ""
+            echo '```text'
+            tail -n 60 "$LOG_FILE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          rm -f "$LOG_FILE"
+          exit "$EXIT_CODE"
+
+  mutation-full:
+    name: Gremlins Weekly Suite (${{ matrix.pkg }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg:
+          - ./internal/catalog
+          - ./internal/config
+          - ./internal/content
+          - ./internal/display
+          - ./internal/engine
+          - ./internal/fsutil
+          - ./internal/gamedata
+          - ./internal/rctcfg
+          - ./internal/repolint
+          - ./cmd/rct
+    env:
+      PKG: ${{ matrix.pkg }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: 'stable'
+
+      - name: Install gremlins
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.2
+
+      - name: Run full mutation suite
+        run: |
+          LOG_FILE=$(mktemp)
+          set +e
+          gremlins unleash --schemata \
+            --test-memory-limit 512M \
+            --timeout-max 15s \
+            --output-statuses l \
+            "$PKG" 2>&1 | tee "$LOG_FILE"
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+
+          {
+            echo "## Mutation testing: \`$PKG\`"
+            echo ""
+            echo '```text'
+            tail -n 40 "$LOG_FILE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          rm -f "$LOG_FILE"
+          exit "$EXIT_CODE"
