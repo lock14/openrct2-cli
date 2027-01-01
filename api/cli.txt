@@ -1,0 +1,74 @@
+cmd rct | use=rct [file|uri] [flags] | short=Unified OpenRCT2 launcher, setup tool, engine updater, and add-on manager
+  flag --dry-run (bool, default=false)
+  flag --headless (bool, default=false)
+  flag --version -v (bool, default=false)
+cmd rct addons | use=addons | short=Manage OpenRCT2 asset packs and JavaScript plugins
+cmd rct addons add | use=add <id> [flags] | short=Register a custom plugin or asset pack in <ConfigDir>/catalog.d/addon.<id>.json
+  flag --description (string, default=)
+  flag --mode (string, default=)
+  flag --name (string, default=)
+  flag --sha256 (string, default=)
+  flag --target (stringSlice, default=[])
+  flag --target-dir (string, default=)
+  flag --target-path (string, default=)
+  flag --type (string, default=plugin)
+  flag --url (string, default=)
+  flag --version-tag (string, default=)
+cmd rct addons install | use=install <id[,id...]|all> | short=Download, verify, and install one, several comma-separated, or all add-ons
+  flag --force (bool, default=false)
+  flag --type (string, default=)
+cmd rct addons lint | use=lint | short=Validate custom catalog entities in <ConfigDir>/catalog.d/
+cmd rct addons list | use=list | short=List curated and custom OpenRCT2 asset packs and JavaScript plugins with readiness status
+  flag --json (bool, default=false)
+  flag --type (string, default=)
+cmd rct addons remove | use=remove <id> | short=Remove an installed add-on from OpenRCT2 (exact ID, name, or filename stem)
+  flag --purge-catalog (bool, default=false)
+cmd rct addons show | use=show <id> | short=Display metadata, source URL, SHA-256 checksum, and target files for an add-on
+  flag --json (bool, default=false)
+cmd rct config | use=config | short=Manage CLI settings and deploy, diff, save, reset, or uninstall OpenRCT2 configurations
+cmd rct config diff | use=diff | short=Compare live system OpenRCT2 configurations against rendered templates and overlays
+  flag --exit-code (bool, default=false)
+cmd rct config get | use=get [key] | short=Retrieve an effective CLI configuration value
+cmd rct config install | use=install | short=Deploy embedded config.ini, WASD shortcuts.json, personal overlays, and Linux FreeDesktop files
+  flag --force (bool, default=false)
+  flag --only (string, default=all)
+cmd rct config reset | use=reset [config|shortcuts|all] | short=Clear saved personal configuration overrides from rctcfg/
+cmd rct config save | use=save [config|shortcuts|all] | short=Save portable personal tweaks from live config.ini and shortcuts.json into rctcfg/
+cmd rct config set | use=set <key> <value> | short=Persist a CLI configuration setting in <ConfigDir>/config.json
+cmd rct config show | use=show | short=Display resolved platform paths and active CLI settings with provenance
+  flag --json (bool, default=false)
+cmd rct config uninstall | use=uninstall | short=Remove deployed OpenRCT2 configurations and desktop entries (preserving saves and parks)
+  flag --all (bool, default=false)
+cmd rct engine | use=engine | short=Manage portable OpenRCT2 engine builds and release channels
+cmd rct engine channel | use=channel [release|develop] | short=Show or switch the active OpenRCT2 release channel
+  flag --install (bool, default=false)
+cmd rct engine install | use=install | short=Download and install pinned portable OpenRCT2 into user-space
+  flag --channel (string, default=)
+  flag --force (bool, default=false)
+  flag --latest (bool, default=false)
+cmd rct engine status | use=status | short=Display installed OpenRCT2 binary status, receipt version, and active channel
+  flag --json (bool, default=false)
+cmd rct engine update | use=update | short=Check upstream GitHub Releases and update OpenRCT2 if a newer verified build is available
+  flag --channel (string, default=)
+  flag --force (bool, default=false)
+cmd rct games | use=games | short=Discover, validate, and link RCT2 and RCT1 base game asset directories
+cmd rct games scan | use=scan | short=Scan Steam, GOG, Wine, Heroic, Lutris, Bottles, and local libraries for RCT2 and RCT1
+  flag --dry-run (bool, default=false)
+  flag --from (stringSlice, default=[])
+cmd rct games set | use=set | short=Validate and set RCT2 or RCT1 asset paths in config.ini and CLI settings
+  flag --rct1 (string, default=)
+  flag --rct2 (string, default=)
+cmd rct games status | use=status | short=Show configured RCT2 and RCT1 directories and validate required asset files
+  flag --json (bool, default=false)
+cmd rct setup | use=setup | short=Complete 4-step setup (game discovery, configs, portable engine, and official asset packs)
+  flag --addons (string, default=packs)
+  flag --channel (string, default=)
+  flag --force (bool, default=false)
+  flag --from (stringSlice, default=[])
+  flag --latest (bool, default=false)
+cmd rct skill | use=skill | short=Print or install the embedded AI agent skill for openrct2-cli
+cmd rct skill install | use=install [agent] | short=Install the embedded openrct2-cli SKILL.md into an AI agent skills directory
+  flag --dir (string, default=)
+  flag --force (bool, default=false)
+cmd rct skill uninstall | use=uninstall [agent] | short=Remove an installed openrct2-cli SKILL.md and its backup files
+  flag --dir (string, default=)

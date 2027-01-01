@@ -29,11 +29,14 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
           ACTOR: ${{ github.actor }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             RANGE="origin/${BASE_REF}..HEAD"
+          elif [ -n "$BEFORE_SHA" ] && ! [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+            RANGE="${BEFORE_SHA}..HEAD"
           else
             RANGE="HEAD"
           fi
@@ -94,6 +97,279 @@ jobs:
         run: |
           go mod tidy
           git diff --exit-code go.mod go.sum
+
+      - name: Verify CI and test guardrails
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          ALLOW_GATE_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'allow-gate-change') }}
+        run: |
+          BASE="origin/${BASE_REF}"
+          API_DIFF=$(git diff "$BASE...HEAD" -- api/cli.txt || true)
+          if [ -n "$API_DIFF" ]; then
+            {
+              echo "## CLI surface diff (\`api/cli.txt\`)"
+              echo ""
+              echo '```diff'
+              echo "$API_DIFF"
+              echo '```'
+              echo ""
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          REMOVED_TESTS=$(git diff -U0 "$BASE...HEAD" -- '*_test.go' | grep -E '^-func (Test|Fuzz|Example)[A-Za-z0-9_]*' || true)
+          if [ -n "$REMOVED_TESTS" ]; then
+            {
+              echo "## Removed Test/Fuzz/Example functions"
+              echo ""
+              echo '```diff'
+              echo "$REMOVED_TESTS"
+              echo '```'
+              echo ""
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$ALLOW_GATE_CHANGE" = "true" ]; then
+            echo "Label 'allow-gate-change' present; skipping gate-weakening checks."
+            exit 0
+          fi
+
+          STATUS=0
+
+          # 1. Fail if .gremlins.yaml weakens thresholds or mutates any non-allowlisted key.
+          OLD_GREMLINS=$(git show "$BASE:.gremlins.yaml" | yq -o=json)
+          NEW_GREMLINS=$(yq -o=json .gremlins.yaml)
+          python3 - "$OLD_GREMLINS" "$NEW_GREMLINS" <<'PY' || STATUS=1
+          import copy, json, sys
+          old_cfg = json.loads(sys.argv[1]) or {}
+          new_cfg = json.loads(sys.argv[2]) or {}
+          bad = 0
+
+          def as_set(val):
+              if not val:
+                  return set()
+              return {str(x) for x in val}
+
+          def is_num(val):
+              return isinstance(val, (int, float)) and not isinstance(val, bool)
+
+          def lower_map(pkgs, label):
+              global bad
+              out = {}
+              if not isinstance(pkgs, dict):
+                  print(f"ERROR: .gremlins.yaml {label} must be a mapping")
+                  bad = 1
+                  return out
+              for k, v in pkgs.items():
+                  lk = str(k).lower()
+                  if lk in out:
+                      print(f"ERROR: .gremlins.yaml {label} has duplicate case-insensitive package key: {k}")
+                      bad = 1
+                  out[lk] = v
+              return out
+
+          old_unleash = old_cfg.get('unleash') or {}
+          new_unleash = new_cfg.get('unleash') or {}
+
+          added_ex = sorted(as_set(new_unleash.get('exclude-files')) - as_set(old_unleash.get('exclude-files')))
+          if added_ex:
+              print(f"ERROR: .gremlins.yaml added unleash.exclude-files entries: {', '.join(added_ex)}")
+              bad = 1
+
+          old_pkgs = lower_map((old_unleash.get('threshold') or {}).get('packages') or {}, 'old packages')
+          new_pkgs = lower_map((new_unleash.get('threshold') or {}).get('packages') or {}, 'new packages')
+          allowed_pkg_keys = {'efficacy', 'mutant-coverage', 'min-mutants'}
+
+          for pkg, new_pv in sorted(new_pkgs.items()):
+              if not isinstance(new_pv, dict):
+                  print(f"ERROR: .gremlins.yaml package {pkg} threshold must be a mapping")
+                  bad = 1
+                  continue
+              extra_keys = sorted(set(new_pv.keys()) - allowed_pkg_keys)
+              if extra_keys:
+                  print(f"ERROR: .gremlins.yaml package {pkg} has disallowed key(s): {', '.join(extra_keys)}")
+                  bad = 1
+
+          for pkg, old_pv in sorted(old_pkgs.items()):
+              if pkg not in new_pkgs:
+                  print(f"ERROR: .gremlins.yaml removed threshold package {pkg}")
+                  bad = 1
+                  continue
+              new_pv = new_pkgs[pkg] if isinstance(new_pkgs[pkg], dict) else {}
+              old_pv = old_pv if isinstance(old_pv, dict) else {}
+              for k in ('efficacy', 'mutant-coverage'):
+                  if k in old_pv:
+                      if k not in new_pv or not is_num(new_pv[k]):
+                          print(f"ERROR: .gremlins.yaml removed or invalidated {pkg} {k} (was {old_pv[k]})")
+                          bad = 1
+                      elif float(new_pv[k]) < float(old_pv[k]):
+                          print(f"ERROR: .gremlins.yaml lowered {pkg} {k} from {old_pv[k]} to {new_pv[k]}")
+                          bad = 1
+              old_mm = old_pv.get('min-mutants', 0)
+              if 'min-mutants' in new_pv:
+                  if not is_num(new_pv['min-mutants']):
+                      print(f"ERROR: .gremlins.yaml invalidated {pkg} min-mutants")
+                      bad = 1
+                  elif float(new_pv['min-mutants']) > float(old_mm):
+                      print(f"ERROR: .gremlins.yaml raised {pkg} min-mutants from {old_mm} to {new_pv['min-mutants']}")
+                      bad = 1
+
+          wildcard = old_pkgs.get('github.com/lock14/openrct2-cli/...') or new_pkgs.get('github.com/lock14/openrct2-cli/...') or {}
+          for pkg in sorted(set(new_pkgs) - set(old_pkgs)):
+              new_pv = new_pkgs[pkg] if isinstance(new_pkgs[pkg], dict) else {}
+              for k in ('efficacy', 'mutant-coverage'):
+                  if k not in new_pv or not is_num(new_pv[k]):
+                      print(f"ERROR: .gremlins.yaml added package {pkg} without numeric {k}")
+                      bad = 1
+                  elif k in wildcard and float(new_pv[k]) < float(wildcard[k]):
+                      print(f"ERROR: .gremlins.yaml added package {pkg} with {k}={new_pv[k]} below default {wildcard[k]}")
+                      bad = 1
+              if 'min-mutants' in new_pv and (not is_num(new_pv['min-mutants']) or float(new_pv['min-mutants']) > 0):
+                  print(f"ERROR: .gremlins.yaml added package {pkg} with min-mutants={new_pv['min-mutants']} > 0")
+                  bad = 1
+
+          def strip_allowed(cfg):
+              c = copy.deepcopy(cfg)
+              u = c.get('unleash')
+              if isinstance(u, dict):
+                  u.pop('exclude-files', None)
+                  th = u.get('threshold')
+                  if isinstance(th, dict):
+                      th.pop('packages', None)
+              return c
+
+          old_rest = strip_allowed(old_cfg)
+          new_rest = strip_allowed(new_cfg)
+          if old_rest != new_rest:
+              print("ERROR: .gremlins.yaml modified immutable setting(s) outside exclude-files and threshold.packages")
+              print("  old:", json.dumps(old_rest, sort_keys=True))
+              print("  new:", json.dumps(new_rest, sort_keys=True))
+              bad = 1
+
+          sys.exit(bad)
+          PY
+
+          # 2. Fail if any newly added Go line introduces suppression directives
+          # or fake generated headers (excluding repolint unit-test fixtures).
+          ADDED_SUPPRESS=$(git diff -U0 "$BASE...HEAD" -- '*.go' \
+            ':!internal/repolint/lint_tests_test.go' \
+            | grep -E '^\+' \
+            | grep -Ev '^\+\+\+ ' \
+            | grep -E '(//|/\*)\s*(nolint|lint:(file-)?ignore|revive:disable)|\btestlint:ignore\b|//\s*Code generated .* DO NOT EDIT\.' || true)
+          if [ -n "$ADDED_SUPPRESS" ]; then
+            echo "ERROR: Newly added lint/testlint suppression directive(s):"
+            echo "$ADDED_SUPPRESS"
+            STATUS=1
+          fi
+
+          # 3. Fail if .golangci.yml weakens or modifies any non-allowlisted key.
+          OLD_GOLANGCI=$(git show "$BASE:.golangci.yml" | yq -o=json)
+          NEW_GOLANGCI=$(yq -o=json .golangci.yml)
+          python3 - "$OLD_GOLANGCI" "$NEW_GOLANGCI" <<'PY' || STATUS=1
+          import copy, json, sys
+          old_cfg = json.loads(sys.argv[1]) or {}
+          new_cfg = json.loads(sys.argv[2]) or {}
+          bad = 0
+
+          def as_set(val):
+              if not val:
+                  return set()
+              return {str(x) for x in val}
+
+          def rule_set(rules):
+              return {json.dumps(r, sort_keys=True) for r in (rules or [])}
+
+          def get_in(cfg, path):
+              cur = cfg
+              for k in path:
+                  if not isinstance(cur, dict) or k not in cur:
+                      return None
+                  cur = cur[k]
+              return cur
+
+          def del_in(cfg, path):
+              cur = cfg
+              for k in path[:-1]:
+                  if not isinstance(cur, dict) or k not in cur:
+                      return
+                  cur = cur[k]
+              if isinstance(cur, dict):
+                  cur.pop(path[-1], None)
+
+          for label, path in (
+              ("linters.enable", ('linters', 'enable')),
+              ("formatters.enable", ('formatters', 'enable')),
+              ("gocritic.enabled-checks", ('linters', 'settings', 'gocritic', 'enabled-checks')),
+              ("govet.enable", ('linters', 'settings', 'govet', 'enable')),
+          ):
+              removed = sorted(as_set(get_in(old_cfg, path)) - as_set(get_in(new_cfg, path)))
+              if removed:
+                  print(f"ERROR: .golangci.yml removed {label}: {', '.join(removed)}")
+                  bad = 1
+
+          added_disabled = sorted(as_set(get_in(new_cfg, ('linters', 'disable'))) - as_set(get_in(old_cfg, ('linters', 'disable'))))
+          if added_disabled:
+              print(f"ERROR: .golangci.yml added linters.disable: {', '.join(added_disabled)}")
+              bad = 1
+
+          if rule_set(get_in(new_cfg, ('linters', 'exclusions', 'rules'))) - rule_set(get_in(old_cfg, ('linters', 'exclusions', 'rules'))):
+              print("ERROR: .golangci.yml added or modified linters.exclusions.rules")
+              bad = 1
+
+          if as_set(get_in(new_cfg, ('linters', 'exclusions', 'paths'))) - as_set(get_in(old_cfg, ('linters', 'exclusions', 'paths'))):
+              print("ERROR: .golangci.yml added linters.exclusions.paths")
+              bad = 1
+
+          old_rv = get_in(old_cfg, ('linters', 'settings', 'revive', 'rules')) or []
+          new_rv = get_in(new_cfg, ('linters', 'settings', 'revive', 'rules')) or []
+          old_rv_set = rule_set(old_rv)
+          new_rv_set = rule_set(new_rv)
+          if old_rv_set - new_rv_set:
+              print("ERROR: .golangci.yml removed or modified existing revive rule(s)")
+              bad = 1
+          seen_rv = set()
+          for r in new_rv:
+              if not isinstance(r, dict) or not r.get('name'):
+                  print(f"ERROR: .golangci.yml has invalid revive rule entry: {r}")
+                  bad = 1
+                  continue
+              rname = str(r['name']).lower()
+              if rname in seen_rv:
+                  print(f"ERROR: .golangci.yml has duplicate revive rule name: {r['name']}")
+                  bad = 1
+              seen_rv.add(rname)
+              if json.dumps(r, sort_keys=True) in old_rv_set:
+                  continue
+              if r.get('disabled') is True or r.get('severity') == 'warning' or r.get('exclude'):
+                  print(f"ERROR: .golangci.yml added invalid/weakened revive rule: {r}")
+                  bad = 1
+
+          allowed_paths = [
+              ('linters', 'enable'),
+              ('linters', 'disable'),
+              ('linters', 'exclusions', 'rules'),
+              ('linters', 'exclusions', 'paths'),
+              ('linters', 'settings', 'gocritic', 'enabled-checks'),
+              ('linters', 'settings', 'govet', 'enable'),
+              ('linters', 'settings', 'revive', 'rules'),
+              ('formatters', 'enable'),
+          ]
+          old_rest = copy.deepcopy(old_cfg)
+          new_rest = copy.deepcopy(new_cfg)
+          for p in allowed_paths:
+              del_in(old_rest, p)
+              del_in(new_rest, p)
+
+          if old_rest != new_rest:
+              print("ERROR: .golangci.yml modified immutable setting(s) outside allowlisted monotonic keys")
+              print("  old:", json.dumps(old_rest, sort_keys=True))
+              print("  new:", json.dumps(new_rest, sort_keys=True))
+              bad = 1
+
+          sys.exit(bad)
+          PY
+
+          exit "$STATUS"
 
   lint:
     name: Lint and Static Analysis
