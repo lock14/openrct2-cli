@@ -57,12 +57,28 @@ func TestLintTestHygieneNoAssertions(t *testing.T) {
 		"import \"testing\"",
 		"func helperNoAssert() { _ = 1 }",
 		"func TestEmpty(t *testing.T) { _ = t; helperNoAssert() }",
+		"func TestSkipOnly(t *testing.T) { t.Skip(\"s\") }",
+		"func TestSkipfOnly(t *testing.T) { t.Skipf(\"%s\", \"s\") }",
+		"func TestSkipNowOnly(t *testing.T) { t.SkipNow() }",
+		"func TestEmptySubtest(t *testing.T) { t.Run(\"s\", func(t *testing.T) { _ = t }) }",
+		"func TestOuterAssertEmptySub(t *testing.T) {",
+		"	t.Run(\"empty\", func(t *testing.T) { _ = t })",
+		"	t.Error(\"outer\")",
+		"}",
 		"func TestMain(m *testing.M) { _ = m }",
 	}, "\n")
 	issues := runLintTestHygiene(t, "pkg/a_test.go", bad)
-	if len(issues) != 1 || !strings.Contains(issues[0].String(), "[no-assertions]") ||
-		!strings.Contains(issues[0].String(), "TestEmpty") {
-		t.Fatalf("expected only TestEmpty [no-assertions], got:\n%v", issues)
+	if len(issues) != 7 {
+		t.Fatalf("expected 7 [no-assertions] issues, got %d:\n%v", len(issues), issues)
+	}
+	for _, want := range []string{
+		"TestEmpty",
+		"TestSkipOnly",
+		"TestSkipfOnly",
+		"TestSkipNowOnly",
+		"t.Run subtest",
+	} {
+		assertHasIssue(t, issues, want)
 	}
 
 	good := strings.Join([]string{
@@ -81,11 +97,10 @@ func TestLintTestHygieneNoAssertions(t *testing.T) {
 		"func TestVerify(t *testing.T) { _ = t; verifyHelper() }",
 		"func TestMust(t *testing.T) { _ = t; mustHelper() }",
 		"func TestTransitive(t *testing.T) { outerHelper(t) }",
-		"func TestSubtest(t *testing.T) { t.Run(\"s\", func(t *testing.T) { t.SkipNow() }) }",
+		"func TestSubtest(t *testing.T) { t.Run(\"s\", func(t *testing.T) { t.FailNow() }) }",
+		"func TestSubtestHelperFunc(t *testing.T) { t.Run(\"h\", transitiveHelper) }",
 		"func TestError(t *testing.T) { t.Error(\"e\") }",
 		"func TestFail(t *testing.T) { t.Fail() }",
-		"func TestSkip(t *testing.T) { t.Skip(\"s\") }",
-		"func TestSkipf(t *testing.T) { t.Skipf(\"%s\", \"s\") }",
 	}, "\n")
 	if got := runLintTestHygiene(t, "pkg/b_test.go", good); len(got) != 0 {
 		t.Fatalf("expected 0 issues for valid assertion forms, got:\n%v", got)
@@ -319,6 +334,18 @@ func TestLintTestHygieneExamplesIgnoresAndSkipping(t *testing.T) {
 		"	fmt.Println(\"ok\")",
 		"	// Unordered output: ok",
 		"}",
+		"func ExampleOpaqueBare() {",
+		"	fmt.Println(true, false)",
+		"	// Output: true false",
+		"}",
+		"func ExampleOpaqueBoolExpr() {",
+		"	fmt.Println(1 == 1)",
+		"	// Output: true",
+		"}",
+		"func ExampleLabeledBool() {",
+		"	fmt.Println(\"equal:\", 1 == 1)",
+		"	// Output: equal: true",
+		"}",
 		"// testlint:ignore no-assertions",
 		"func TestBadIgnore1(t *testing.T) { t.Fatal(\"x\") }",
 		"// testlint:ignore no-assertions: ",
@@ -327,7 +354,7 @@ func TestLintTestHygieneExamplesIgnoresAndSkipping(t *testing.T) {
 		"func TestBadIgnore3(t *testing.T) { t.Fatal(\"x\") }",
 		"// testlint:ignore no-assertions: valid prev-line comment",
 		"func TestIgnoredPrev(t *testing.T) { _ = t }",
-		"/* testlint:ignore no-assertions: valid block comment */",
+		"/* testlint:ignore no-assertions: block comment must not suppress */",
 		"func TestIgnoredBlock(t *testing.T) { _ = t }",
 		"// testlint:ignore unused-table-field: wrong rule",
 		"func TestWrongIgnoreRule(t *testing.T) { _ = t }",
@@ -343,20 +370,25 @@ func TestLintTestHygieneExamplesIgnoresAndSkipping(t *testing.T) {
 	})
 
 	assertHasIssue(t, issues, "ExampleMissing")
+	assertHasIssue(t, issues, "ExampleOpaqueBare")
+	assertHasIssue(t, issues, "ExampleOpaqueBoolExpr")
+	assertHasIssue(t, issues, "TestIgnoredBlock")
 	assertNoIssueRule(t, issues, "ExampleOrdered")
 	assertNoIssueRule(t, issues, "ExampleUnordered")
+	assertNoIssueRule(t, issues, "ExampleLabeledBool")
 	assertHasIssue(t, issues, "TestWrongIgnoreRule")
 	assertHasIssue(t, issues, "TestIgnoreTooFar")
 	invalidCount := 0
 	noAssertCount := 0
+	opaqueCount := 0
 	for _, iss := range issues {
 		s := iss.String()
 		if strings.Contains(s, ".hidden/") || strings.Contains(s, "testdata/") ||
 			strings.Contains(s, "not_a_test_file.go") {
 			t.Fatalf("unexpected issue from skipped path: %s", s)
 		}
-		if strings.Contains(s, "TestIgnoredPrev") || strings.Contains(s, "TestIgnoredBlock") {
-			t.Fatalf("expected valid ignore to suppress issue: %s", s)
+		if strings.Contains(s, "TestIgnoredPrev") {
+			t.Fatalf("expected valid line ignore to suppress issue: %s", s)
 		}
 		if strings.Contains(s, "[invalid-ignore]") {
 			invalidCount++
@@ -364,11 +396,98 @@ func TestLintTestHygieneExamplesIgnoresAndSkipping(t *testing.T) {
 		if strings.Contains(s, "[no-assertions]") {
 			noAssertCount++
 		}
+		if strings.Contains(s, "[example-opaque-output]") {
+			opaqueCount++
+		}
 	}
 	if invalidCount != 3 {
 		t.Fatalf("expected 3 [invalid-ignore] issues, got %d:\n%v", invalidCount, issues)
 	}
-	if noAssertCount != 2 {
-		t.Fatalf("expected 2 [no-assertions] issues, got %d:\n%v", noAssertCount, issues)
+	if noAssertCount != 3 {
+		t.Fatalf("expected 3 [no-assertions] issues, got %d:\n%v", noAssertCount, issues)
+	}
+	if opaqueCount < 2 {
+		t.Fatalf("expected at least 2 [example-opaque-output] issues, got %d:\n%v", opaqueCount, issues)
+	}
+}
+
+func TestLintTestHygieneFuzzPostAssertHelpers(t *testing.T) {
+	t.Parallel()
+
+	for _, post := range []string{"assertOK()", "checkOK()", "verifyOK()", "mustOK()"} {
+		src := strings.Join([]string{
+			"package sample",
+			"import \"testing\"",
+			"func assertOK() {}",
+			"func checkOK() {}",
+			"func verifyOK() {}",
+			"func mustOK() {}",
+			"func FuzzH(f *testing.F) {",
+			"	f.Fuzz(func(t *testing.T, n int) {",
+			"		for range n { return }",
+			"		" + post,
+			"	})",
+			"}",
+		}, "\n")
+		issues := runLintTestHygiene(t, "pkg/h_test.go", src)
+		assertHasIssue(t, issues, "[fuzz-early-return-before-assert]")
+	}
+}
+
+func TestLintTestHygieneOpaqueOutputEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		in   string
+		want bool
+	}{
+		{"", false},
+		{"123:!", false},
+		{"@", false},
+		{"[", false},
+		{"`", false},
+		{"{", false},
+		{"a", true},
+		{"z", true},
+		{"A", true},
+		{"Z", true},
+	} {
+		if got := hasASCIILetter(tc.in); got != tc.want {
+			t.Fatalf("hasASCIILetter(%q) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+
+	src := strings.Join([]string{
+		"package sample",
+		"import \"fmt\"",
+		"func ExampleMultiLine() {",
+		"	fmt.Println(\"ok\")",
+		"	fmt.Println(\"done\")",
+		"	// Output:",
+		"	// ok",
+		"	// done",
+		"}",
+		"func ExampleMixedOpaque() {",
+		"	fmt.Println(\" \", 1 == 1)",
+		"	// Output: 1 true false",
+		"}",
+		"func ExampleLabeledMixed() {",
+		"	fmt.Println(\"A:\", 1 == 1)",
+		"	// Output: a=true b=false",
+		"}",
+		"func ExampleSingleValue() {",
+		"	fmt.Println(\"ok\", true)",
+		"	// Output: ok true",
+		"}",
+	}, "\n")
+	issues := runLintTestHygiene(t, "pkg/ex_test.go", src)
+	if len(issues) != 2 {
+		t.Fatalf("expected 2 [example-opaque-output] issues, got %d:\n%v", len(issues), issues)
+	}
+	for _, iss := range issues {
+		if !strings.Contains(iss.String(), "ExampleMixedOpaque") ||
+			!strings.Contains(iss.String(), "[example-opaque-output]") {
+			t.Fatalf("unexpected issue:\n%v", issues)
+		}
 	}
 }

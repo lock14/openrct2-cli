@@ -7,9 +7,8 @@ layout, curated catalog conventions, maintainer tooling (`rct-dev`), and the loc
 
 - Go 1.27 or newer, verified with `go version`.
 - GNU Make for optional convenience targets on Linux and macOS.
-- `golangci-lint` v2 for static analysis, configured in `.golangci.yml` (with `revive` fallback when absent).
+- `golangci-lint`, `gremlins`, and `govulncheck` are pinned in `tools.mod` and run via `go tool -modfile=tools.mod`.
 - `desktop-file-validate` on Linux, provided by `desktop-file-utils` and enforced in CI.
-- `govulncheck` (optional locally, enforced in CI) and `gremlins` (optional for selective mutation testing).
 
 ## Building and testing locally
 
@@ -26,8 +25,10 @@ make check
 | `make install` | Builds and copies `rct` into `$(PREFIX)` (`~/.local/bin` by default) |
 | `make test` | Runs all unit tests with `-race` and `-shuffle=on` |
 | `make bench` | Runs Go benchmarks with `-benchmem` allocation tracking |
-| `make lint` | Runs cross-OS `go vet` (`linux`, `darwin`, `windows`), `golangci-lint` (or `revive`), and `desktop-file-validate` |
+| `make lint` | Runs cross-OS `go vet`, pinned `tools.mod` `golangci-lint`, and `desktop-file-validate` |
 | `make docs-lint` | Runs `go run ./cmd/rct-dev lint .` and optional `tw-lint docs .` |
+| `make vulncheck` | Runs pinned `tools.mod` `govulncheck` vulnerability scan |
+| `make mutation` | Runs pinned `tools.mod` `gremlins` mutation tests |
 | `make build-docs` | Regenerates the curated add-ons table in `docs/reference.md` from `catalog/*.json` |
 | `make format` | Formats all Go source files with `gofmt -s -w .` |
 | `make format-check` | Fails if any Go file differs from `gofmt -s` output |
@@ -116,9 +117,13 @@ make check
   and wrap Go comments at 80 columns.
 - Keep `internal/repolint` test-hygiene AST checks green via `rct-dev lint .`, using
   `// testlint:ignore <rule>: <reason>` only for justified exceptions.
-- Maintain native `Fuzz*` suites with seed-reachability tests for parsers and containment invariants.
-- Calibrated per-package mutation floors live in `.gremlins.yaml` and run via `.github/workflows/mutation.yml`
-  (diff-scoped on PRs and weekly full suite). Stop clean-room audits once Critical and High findings reach zero.
+- Maintain native `Fuzz*` suites with seed-reachability tests for parsers and containment invariants (run nightly in
+  `.github/workflows/fuzz.yml`).
+- Calibrated per-package mutation floors live in `.gremlins.yaml` and run via `.github/workflows/mutation.yml` and
+  `make mutation`. Pull requests fail CI if `.gremlins.yaml` floors drop, `.golangci.yml` checks are weakened, or new
+  lint suppressions are added unless labeled `allow-gate-change`.
+- Keep `api/cli.txt` synchronized with `cmd/rct/cli_golden_test.go` (regenerate intentional changes with
+  `UPDATE_CLI_GOLDEN=1 go test ./cmd/rct -run TestCLISurfaceGolden`).
 - Release tags run a `verify` job before GoReleaser attaches Syft SPDX SBOMs and `actions/attest` provenance.
   - Job checks: SemVer tag validation, `go mod verify`, `gofmt`, `go mod tidy`, and cross-OS `go vet`.
   - Linting and tests: `rct-dev lint`, `golangci-lint`, race-enabled tests, and `govulncheck`.

@@ -1,0 +1,92 @@
+name: Nightly Fuzz Sweep
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz-sweep:
+    name: Nightly Fuzz Sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: 'stable'
+
+      - name: Run fuzz targets
+        run: |
+          set -euo pipefail
+          STATUS=0
+          EXCERPT_FILE="${RUNNER_TEMP}/fuzz-excerpt.md"
+          : > "$EXCERPT_FILE"
+          {
+            echo "## Nightly fuzz sweep"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          while IFS= read -r pkg; do
+            [ -z "$pkg" ] && continue
+            if ! LIST_OUT=$(go test -list '^Fuzz' "$pkg" 2>&1); then
+              echo "- \`${pkg}\`: **failed to list fuzz targets**" >> "$GITHUB_STEP_SUMMARY"
+              echo "### Fuzz sweep: \`${pkg}\`" >> "$EXCERPT_FILE"
+              echo '```text' >> "$EXCERPT_FILE"
+              printf '%s\n' "$LIST_OUT" | tail -n 30 >> "$EXCERPT_FILE"
+              echo '```' >> "$EXCERPT_FILE"
+              STATUS=1
+              continue
+            fi
+            TARGETS=$(printf '%s\n' "$LIST_OUT" | grep '^Fuzz' || true)
+            for fn in $TARGETS; do
+              echo "Fuzzing ${pkg} ${fn}..."
+              LOG_FILE=$(mktemp)
+              if go test -fuzz="^${fn}$" -fuzztime=20s "$pkg" 2>&1 | tee "$LOG_FILE"; then
+                echo "- \`${pkg}\` \`${fn}\`: passed" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "- \`${pkg}\` \`${fn}\`: **failed**" >> "$GITHUB_STEP_SUMMARY"
+                {
+                  echo "### Fuzz sweep: \`${pkg}\` \`${fn}\`"
+                  echo ""
+                  echo '```text'
+                  tail -n 40 "$LOG_FILE"
+                  echo '```'
+                } >> "$EXCERPT_FILE"
+                STATUS=1
+              fi
+              rm -f "$LOG_FILE"
+            done
+          done < <(go list ./...)
+
+          exit "$STATUS"
+
+      - name: Upload fuzz failure excerpt
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fuzz-failure-excerpt-${{ github.run_id }}
+          path: ${{ runner.temp }}/fuzz-excerpt.md
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload fuzz failure corpus
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fuzz-failure-corpus-${{ github.run_id }}
+          path: '**/testdata/fuzz/**'
+          if-no-files-found: ignore
+          retention-days: 30

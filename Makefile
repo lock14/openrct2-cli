@@ -7,7 +7,7 @@ COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 LDFLAGS ?= -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: all build build-docs install test bench check lint docs-lint format tidy clean help format-check tidy-check
+.PHONY: all build build-docs install test bench check lint docs-lint vulncheck mutation format tidy clean help format-check tidy-check
 
 all: build
 
@@ -17,8 +17,10 @@ help:
 	@echo "  make install      - Install binary to $(PREFIX)/rct"
 	@echo "  make test         - Run full Go test suite with -race and -shuffle=on"
 	@echo "  make bench        - Run performance benchmarks with allocation tracking"
-	@echo "  make lint         - Run cross-OS go vet, golangci-lint (or revive), and desktop-file-validate"
+	@echo "  make lint         - Run cross-OS go vet, pinned golangci-lint, and desktop-file-validate"
 	@echo "  make docs-lint    - Run rct-dev lint and optional tw-lint docs verification"
+	@echo "  make vulncheck    - Run pinned govulncheck (tools.mod)"
+	@echo "  make mutation     - Run pinned gremlins mutation testing (tools.mod)"
 	@echo "  make build-docs   - Regenerate docs/reference.md add-ons table from catalog/*.json"
 	@echo "  make format       - Run gofmt -s to format all Go source files"
 	@echo "  make format-check - Verify Go source files are formatted cleanly"
@@ -56,17 +58,20 @@ lint:
 	@GOOS=linux GOARCH=amd64 go vet ./...
 	@GOOS=darwin GOARCH=arm64 go vet ./...
 	@GOOS=windows GOARCH=amd64 go vet ./...
-	@if command -v $(GOLANGCI_LINT) >/dev/null 2>&1; then \
-		echo "Running golangci-lint..."; \
-		$(GOLANGCI_LINT) run ./...; \
-	elif command -v revive >/dev/null 2>&1; then \
-		echo "Running revive (install golangci-lint v2 for full lint checks)..."; \
-		revive -config revive.toml -formatter friendly -set_exit_status ./...; \
-	fi
+	@echo "Running golangci-lint..."
+	@go tool -modfile=tools.mod golangci-lint run ./...
 	@if command -v desktop-file-validate >/dev/null 2>&1; then \
 		echo "Validating FreeDesktop launcher..."; \
 		desktop-file-validate configs/desktop/OpenRCT2.desktop; \
 	fi
+
+vulncheck:
+	@echo "Running govulncheck..."
+	@go tool -modfile=tools.mod govulncheck ./...
+
+mutation:
+	@echo "Running gremlins mutation testing..."
+	@go tool -modfile=tools.mod gremlins unleash --schemata --test-memory-limit 512M --timeout-max 15s ./internal/... ./cmd/rct
 
 docs-lint:
 	@echo "Running catalog and documentation lint..."
